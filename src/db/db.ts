@@ -18,6 +18,56 @@ export class AppDB extends Dexie {
 
 export const db = new AppDB();
 
+// ---- 동기화: 바뀐 기록을 표시해 둔다 (src/sync/sync.ts가 서버로 보냄) ----
+type Kind = 'exam' | 'session' | 'setting';
+const dirtyListeners = new Set<() => void>();
+let applyingRemote = 0;
+/** 서버에서 받은 내용을 쓸 때는 다시 보내지 않는다 */
+export async function applyingFromServer<T>(fn: () => Promise<T>): Promise<T> {
+  applyingRemote++;
+  try {
+    return await fn();
+  } finally {
+    applyingRemote--;
+  }
+}
+const DIRTY_KEY = 'ttay.sync.dirty';
+export function dirtyKeys(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(DIRTY_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+export function markDirty(kind: Kind, id: string) {
+  const k = `${kind}:${id}`;
+  const cur = dirtyKeys();
+  if (!cur.includes(k)) localStorage.setItem(DIRTY_KEY, JSON.stringify([...cur, k]));
+  dirtyListeners.forEach((f) => f());
+}
+export function clearDirty(keys: string[]) {
+  const rm = new Set(keys);
+  localStorage.setItem(DIRTY_KEY, JSON.stringify(dirtyKeys().filter((k) => !rm.has(k))));
+}
+export const onDirty = (f: () => void) => (dirtyListeners.add(f), () => void dirtyListeners.delete(f));
+/** 기기에만 두는 설정 (동기화하지 않음) */
+export const LOCAL_ONLY_SETTING = (key: string) => key.startsWith('local.');
+
+function watch(table: Dexie.Table, kind: Kind) {
+  const mark = (id: unknown) => {
+    if (applyingRemote) return;
+    if (kind === 'setting' && LOCAL_ONLY_SETTING(String(id))) return;
+    // 트랜잭션이 끝난 뒤 표시 (실패하면 다음 동기화에서 '없음'으로 처리될 뿐)
+    queueMicrotask(() => markDirty(kind, String(id)));
+  };
+  table.hook('creating', (pk, obj) => mark(pk ?? (obj as { id?: string; key?: string }).id ?? (obj as { key?: string }).key));
+  table.hook('updating', (_m, pk) => mark(pk));
+  table.hook('deleting', (pk) => mark(pk));
+}
+watch(db.exams, 'exam');
+watch(db.sessions, 'session');
+watch(db.settings, 'setting');
+
 // SPEC 4-4 기본 기준 시간
 export const defaultReferenceTimes: ReferenceTimes = {
   perPoints: {

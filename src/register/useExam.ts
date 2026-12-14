@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { db } from '../db/db';
+import { applyingFromServer, db } from '../db/db';
 import type { Exam } from '../db/types';
 import { getPageSizes, loadPdf, type PageSize, type PDFDocumentProxy } from '../pdf/pdf';
 
@@ -19,8 +19,17 @@ export function useExamPdf(id: string | undefined) {
       if (cancelled) return;
       setExam(e ?? null);
       if (!e) return;
-      if (e.pdf.size === 0) throw new Error('이 시험지는 PDF 없이 백업에서 가져왔습니다. 응시와 리플레이를 하려면 PDF를 포함한 백업이 필요합니다.');
-      loaded = await loadPdf(new Uint8Array(await e.pdf.arrayBuffer()));
+      let pdf = e.pdf;
+      if (pdf.size === 0) {
+        // 다른 기기에서 동기화된 시험지: EBSi 원문 또는 서버 파일함에서 받아 이 기기에 저장
+        const { fetchMissingPdf } = await import('../sync/sync');
+        const got = await fetchMissingPdf(e);
+        if (cancelled) return;
+        if (!got) throw new Error('이 기기에 시험지 PDF가 없습니다. 인터넷 연결과 로그인(설정 → 기기 동기화)을 확인하거나, PDF를 올린 기기에서 동기화가 끝났는지 확인해 주세요.');
+        pdf = got;
+        await applyingFromServer(() => db.exams.update(e.id, { pdf: got }));
+      }
+      loaded = await loadPdf(new Uint8Array(await pdf.arrayBuffer()));
       const sizes = await getPageSizes(loaded);
       if (cancelled) return void loaded.loadingTask.destroy();
       setPageSizes(sizes);

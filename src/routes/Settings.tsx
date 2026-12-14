@@ -9,6 +9,7 @@ import { deleteAll, exportBackup, importBackup, parseBackup, saveFile } from '..
 import { showError } from '../ui/errors';
 import { loadPrefs, savePrefs, type ImportPrefs } from '../features/ebsi/importer';
 import { subjects } from '../config/subjects';
+import { SyncSection } from '../sync/SyncSection';
 
 
 export default function Settings() {
@@ -81,6 +82,8 @@ export default function Settings() {
         <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>설정</h1>
       </header>
+
+      <SyncSection />
 
       <ElectivePrefs />
 

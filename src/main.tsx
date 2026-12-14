@@ -13,6 +13,7 @@ for (const t of ['gesturestart', 'gesturechange', 'gestureend']) {
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 setupUpdates();
+void import('./sync/sync').then((m) => m.setupSync());
 requestPersistentStorage();
 
 createRoot(document.getElementById('root')!).render(
