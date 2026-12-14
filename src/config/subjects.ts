@@ -1,6 +1,11 @@
 // 과목 프리셋. 새 과목은 여기에 항목만 추가한다 (SPEC 1장: 하드코딩 금지).
 
 export type QuestionType = 'choice' | 'short';
+/** 시험 형식: 선택과목형(고3·수능, 2027학년도까지) / 공통형(고1·2 학평, 2028학년도 수능부터) */
+export type ExamFormat = 'elective' | 'common';
+export type Level = 1 | 2 | 3;
+export const LEVELS: Level[] = [1, 2, 3];
+export const FORMAT_LABEL: Record<ExamFormat, string> = { elective: '선택과목형', common: '공통형' };
 export type Points = 2 | 3 | 4;
 
 export interface ElectiveDef {
@@ -38,6 +43,8 @@ export interface SubjectDef {
   frontRange?: { from: number; to: number };
   /** 회차 비교 구간: 'areas'면 영역별, 숫자면 그 문항 수씩 */
   compareGroups: 'areas' | number;
+  /** 공통형(선택과목 없음)일 때 바뀌는 값 */
+  common: { questionType: (no: number) => QuestionType; areas?: AreaDef[] };
   /** v1에서 쓰지 않는 과목은 false */
   enabled: boolean;
 }
@@ -64,6 +71,15 @@ export const subjects = {
       { label: '선택', from: 35, to: 45 },
     ],
     compareGroups: 'areas',
+    // 고1·2 학평 국어: 화법·작문, 문법, 독서·문학(섞여 나옴). 시험지마다 바꿀 수 있다.
+    common: {
+      questionType: () => 'choice',
+      areas: [
+        { label: '화법·작문', from: 1, to: 10 },
+        { label: '문법', from: 11, to: 15 },
+        { label: '독서·문학', from: 16, to: 45 },
+      ],
+    },
     enabled: true,
   },
   math: {
@@ -84,6 +100,8 @@ export const subjects = {
     ],
     frontRange: { from: 1, to: 15 },
     compareGroups: 5,
+    // 고1·2 학평 수학: 1~21 5지선다, 22~30 단답형 (2028 수능도 우선 같다고 본다)
+    common: { questionType: (no) => (no >= 22 ? 'short' : 'choice') },
     enabled: true,
   },
 } satisfies Record<string, SubjectDef>;
@@ -96,3 +114,12 @@ export const enabledSubjects = subjectList.filter((s) => s.enabled);
 export function getSubject(id: string): SubjectDef | undefined {
   return (subjects as Record<string, SubjectDef>)[id];
 }
+
+/** 형식에 맞춘 과목 설정. 공통형이면 선택과목이 없고 문항 유형·영역 기본값이 바뀐다. */
+export function subjectFor(id: string, format: ExamFormat = 'elective'): SubjectDef | undefined {
+  const s = getSubject(id);
+  if (!s || format === 'elective') return s;
+  return { ...s, electiveRange: null, electives: [], questionType: s.common.questionType, areas: s.common.areas ?? s.areas };
+}
+
+export const levelLabel = (l: Level | undefined) => `고${l ?? 3}`;

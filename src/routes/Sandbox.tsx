@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPageSizes, loadPdf, type PageSize, type PDFDocumentProxy } from '../pdf/pdf';
 import { PdfInkViewer, type InputStats, type ToolChoice, type ZoomLevel } from '../pdf/PdfInkViewer';
-import { InkToolbar } from '../components/InkToolbar';
+import { defaultTool, InkToolbar } from '../components/InkToolbar';
 import { InkController } from '../ink/InkController';
 
 export default function Sandbox() {
@@ -14,7 +14,7 @@ export default function Sandbox() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [ink, setInk] = useState(() => new InkController());
-  const [tool, setTool] = useState<ToolChoice>({ kind: 'pen', color: '#111111' });
+  const [tool, setTool] = useState<ToolChoice>(defaultTool);
   const [zoom, setZoom] = useState<ZoomLevel>(1);
   const [canUndo, setCanUndo] = useState(false);
   const [stats, setStats] = useState<InputStats | null>(null);

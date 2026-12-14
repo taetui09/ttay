@@ -3,13 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { db, getReferenceTimes } from '../db/db';
 import type { Exam, ReferenceTimes, Session } from '../db/types';
-import { getSubject } from '../config/subjects';
+import { levelLabel, subjectFor } from '../config/subjects';
 import { analyze, toCache, validCache, type AnalysisCache } from '../engine/analyze';
 import { weightedAverage, type QuestionStat } from '../engine/metrics';
 import { useExamPdf } from '../register/useExam';
 import { C, CompareChart, fmt, fmtKo, Legend, QuestionBars, SetBars, targetLabel, TimelineChart } from '../report/charts';
 import { FullReplay, QuestionReplay } from '../report/Replay';
 import { showError } from '../ui/errors';
+import { estimateGrade } from '../engine/grade';
+import { GradeCutEditor } from '../components/GradeCutEditor';
 
 const DAY = 86_400_000;
 
@@ -20,7 +22,8 @@ interface Others {
 
 /** 다른 응시들의 요약 캐시를 모은다 (없거나 낡았으면 다시 계산해서 저장) */
 async function loadOthers(cur: Session, exam: Exam, ref: ReferenceTimes): Promise<Others> {
-  const exams = new Map((await db.exams.where('subject').equals(exam.subject).toArray()).map((e) => [e.id, e]));
+  // 같은 과목·같은 학년끼리만 비교한다 (고1·2와 고3은 다른 시험)
+  const exams = new Map((await db.exams.where('subject').equals(exam.subject).toArray()).filter((e) => (e.level ?? 3) === (exam.level ?? 3)).map((e) => [e.id, e]));
   const sessions = (await db.sessions.toArray()).filter((s) => s.id !== cur.id && s.endedAt != null && !s.abandoned && exams.has(s.examId));
   const list: Others['list'] = [];
   for (const s of sessions) {
@@ -42,7 +45,8 @@ export default function Report() {
   const [examId, setExamId] = useState<string>();
   const [ref, setRef] = useState<ReferenceTimes>();
   const [others, setOthers] = useState<Others>();
-  const { exam, doc, pageSizes } = useExamPdf(examId);
+  const { exam, setExam, doc, pageSizes } = useExamPdf(examId);
+  const [cutOpen, setCutOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -92,10 +96,11 @@ export default function Report() {
   if (exam === null) return <div className="dark-page">시험지가 삭제된 기록입니다. <Link to="/records" className="bar-btn">기록</Link></div>;
   if (!session || !exam || !result) return <div className="dark-page muted">분석 중…</div>;
 
-  const subject = getSubject(exam.subject)!;
+  const subject = subjectFor(exam.subject, exam.format)!;
   const { metrics: m, timeline: tl } = result;
   const sum = m.summary;
   const qs = m.questions;
+  const grade = sum.score != null ? estimateGrade(sum.score, exam.gradeCuts) : null;
   const sel = qs.find((q) => q.no === selected) ?? null;
   const minNo = qs[0]?.no ?? 1;
   const maxNo = qs[qs.length - 1]?.no ?? 1;
@@ -115,7 +120,7 @@ export default function Report() {
         <Link to="/" className="bar-btn">‹ 홈</Link>
         <div>
           <h1>{exam.title}</h1>
-          <div className="muted small">{subject.label} · {date}{session.abandoned && ' · 중간에 끝낸 기록'}</div>
+          <div className="muted small">{levelLabel(exam.level)} {subject.label} · {date}{session.abandoned && ' · 중간에 끝낸 기록'}</div>
         </div>
         <span className="spacer" />
         <Link to="/records" className="bar-btn">기록</Link>
@@ -125,14 +130,54 @@ export default function Report() {
         <p className="warn">아직 끝나지 않은 응시입니다. <Link to={`/take/${exam.id}`} className="bar-btn">이어서 풀기</Link></p>
       )}
 
+      {sum.score == null && session.endedAt != null && (
+        <div className="grade-prompt">
+          <span>정답을 입력하면 바로 채점하고, 등급컷이 있으면 예상 등급·표준점수도 알려 드립니다.</span>
+          <Link className="big-btn" to={`/exams/${exam.id}/answers?back=${encodeURIComponent(`/report/${session.id}`)}`}>정답 입력하고 채점</Link>
+        </div>
+      )}
+
       <section className="cards">
         <Card label="점수" value={sum.score == null ? '–' : `${sum.score}`} sub={sum.score == null ? '정답 미입력' : `/ ${sum.maxScore}점 · ${sum.correct}/${sum.graded} 정답`} />
+        {sum.score != null && (grade ? (
+          <div className="stat-card grade-card" onClick={() => setCutOpen((v) => !v)}>
+            <div className="muted small">예상 등급</div>
+            <div className="stat-value">{grade.grade}등급{grade.orLower && <small> 이하</small>}</div>
+            <div className="muted small">
+              {[grade.std != null && `표준점수 ${grade.std}`, grade.pct != null && `백분위 ${grade.pct}`].filter(Boolean).join(' · ') || (grade.orLower ? '입력한 컷보다 낮음' : '표준점수 미입력')}
+              {grade.toNext && <><br />{grade.toNext.grade}등급까지 {grade.toNext.points}점</>}
+            </div>
+          </div>
+        ) : (
+          <button className="stat-card grade-card as-button" onClick={() => setCutOpen(true)}>
+            <div className="muted small">예상 등급</div>
+            <div className="stat-value">–</div>
+            <div className="muted small">등급컷을 입력하면 계산</div>
+          </button>
+        ))}
         <Card label="총 소요 시간" value={fmt(sum.totalMs)} sub={sum.overtimeMs > 0 ? `초과 ${fmtKo(sum.overtimeMs)}` : `제한 ${exam.timeLimitMin}분`} warn={sum.overtimeMs > 0} />
         <Card label="마지막 문항 도달" value={sum.lastQuestionReachT == null ? '–' : fmt(sum.lastQuestionReachT)} sub={`${maxNo}번에 처음 온 시각`} />
         <Card label="마킹" value={fmt(sum.markingMs)} sub="OMR 표기" />
         <Card label="검토" value={fmt(sum.reviewMs)} sub="마지막 획 이후" />
         {sum.unclassifiedMs > 0 && <Card label="미분류" value={fmt(sum.unclassifiedMs)} sub="앱이 꺼져 있던 시간 등" />}
       </section>
+
+      {cutOpen && (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>등급컷 ({exam.title})</h2>
+            <button className="bar-btn" onClick={() => setCutOpen(false)}>닫기</button>
+          </div>
+          <GradeCutEditor
+            value={exam.gradeCuts}
+            hint="예상 등급은 이 시험의 실제 등급컷을 기준으로 합니다. 컷 사이 점수의 표준점수·백분위는 직선으로 이어서 추정합니다."
+            onSave={async (cuts) => {
+              await db.exams.update(exam.id, { gradeCuts: cuts });
+              setExam({ ...exam, gradeCuts: cuts });
+            }}
+          />
+        </section>
+      )}
 
       <section className="panel">
         <h2>문항별 시간</h2>
@@ -252,13 +297,13 @@ export default function Report() {
           {prev ? (
             <>
               <p className="muted small">
-                구간별 문항당 평균 시간 · 지난 회차: {new Date(prev.s.startedAt).toLocaleDateString('ko-KR')} (같은 과목 기록 {others!.list.length + 1}회)
+                구간별 문항당 평균 시간 · 지난 회차: {new Date(prev.s.startedAt).toLocaleDateString('ko-KR')} (같은 학년·과목 기록 {others!.list.length + 1}회)
               </p>
               <Legend items={[{ color: C.ungraded, label: '지난 회차' }, { color: C.question, label: '이번 회차' }]} />
               <CompareChart groups={groupRows} />
             </>
           ) : (
-            <p className="muted">같은 과목 기록이 2회 이상이면 지난 회차와 비교합니다.</p>
+            <p className="muted">같은 학년·과목 기록이 2회 이상이면 지난 회차와 비교합니다.</p>
           )}
         </section>
       )}

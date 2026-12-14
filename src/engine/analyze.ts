@@ -1,5 +1,5 @@
 // 응시 기록 + 시험지 → 타임라인과 지표. 원본 이벤트는 건드리지 않는다.
-import { getSubject } from '../config/subjects';
+import { subjectFor } from '../config/subjects';
 import type { Exam, ReferenceTimes, Session } from '../db/types';
 import { computeMetrics, ENGINE_VERSION, type Metrics } from './metrics';
 import { buildTimeline, type Timeline } from './timeline';
@@ -26,7 +26,7 @@ export function durationOf(s: Session): number {
 }
 
 export function analyze(session: Session, exam: Exam, reference: ReferenceTimes, myAverage?: Record<number, number>): Analysis {
-  const subject = getSubject(exam.subject);
+  const subject = subjectFor(exam.subject, exam.format);
   const timeline = buildTimeline({
     events: session.events,
     durationMs: durationOf(session),

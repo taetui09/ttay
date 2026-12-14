@@ -1,5 +1,5 @@
 // SPEC 5장 데이터 모델
-import type { AreaDef, Points, QuestionType, SubjectId } from '../config/subjects';
+import type { AreaDef, ExamFormat, Level, Points, QuestionType, SubjectId } from '../config/subjects';
 import type { InkEvent } from '../ink/types';
 
 /** 0~1로 정규화한 페이지 좌표 */
@@ -44,6 +44,19 @@ export interface Exam {
   detection: { method: 'text' | 'ocr' | 'manual'; missing: number[] };
   /** 영역(국어 독서·문학 등) 범위. 없으면 과목 기본값 */
   areas?: AreaDef[];
+  /** 학년. 없으면 고3 (예전 기록) */
+  level?: Level;
+  /** 형식. 없으면 선택과목형 (예전 기록) */
+  format?: ExamFormat;
+  /** 등급컷 (사용자가 입력). 1~8등급 각각의 원점수 하한과 그 점수의 표준점수·백분위 */
+  gradeCuts?: GradeCut[];
+}
+
+export interface GradeCut {
+  grade: number;
+  raw: number;
+  std?: number;
+  pct?: number;
 }
 
 export interface ViewportEvent {

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
-import { getSubject } from '../config/subjects';
+import { getSubject, levelLabel } from '../config/subjects';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { fmt } from '../report/charts';
 import { showError } from '../ui/errors';
@@ -10,6 +10,7 @@ import { showError } from '../ui/errors';
 export default function Records() {
   const [list, setList] = useState<SessionSummary[] | null>(null);
   const [filter, setFilter] = useState<string>('all');
+  const [lv, setLv] = useState<number>(0);
   const reload = () => loadSummaries().then(setList, showError);
   useEffect(() => {
     reload();
@@ -21,7 +22,7 @@ export default function Records() {
     reload();
   };
 
-  const shown = (list ?? []).filter((x) => filter === 'all' || x.exam?.subject === filter);
+  const shown = (list ?? []).filter((x) => (filter === 'all' || x.exam?.subject === filter) && (!lv || (x.exam?.level ?? 3) === lv));
   return (
     <div className="dark-page">
       <header className="page-header">
@@ -31,6 +32,10 @@ export default function Records() {
       <div className="seg" style={{ marginBottom: 14 }}>
         {[['all', '전체'], ['korean', '국어'], ['math', '수학']].map(([k, l]) => (
           <button key={k} className={filter === k ? 'active' : ''} onClick={() => setFilter(k)}>{l}</button>
+        ))}
+        <span className="seg-gap" />
+        {[0, 1, 2, 3].map((l) => (
+          <button key={l} className={lv === l ? 'active' : ''} onClick={() => setLv(l)}>{l ? `고${l}` : '전 학년'}</button>
         ))}
       </div>
       {list === null ? (
@@ -45,7 +50,7 @@ export default function Records() {
             return (
               <li key={s.id}>
                 <Link to={ongoing ? `/take/${s.examId}` : `/report/${s.id}`} className="record-main">
-                  <span className="chip">{getSubject(x.exam?.subject ?? '')?.label ?? '?'}</span>
+                  <span className="chip">{x.exam && levelLabel(x.exam.level)} {getSubject(x.exam?.subject ?? '')?.label ?? '?'}</span>
                   <span className="record-title">
                     <strong>{x.exam?.title ?? '(삭제된 시험지)'}</strong>
                     <span className="muted small">

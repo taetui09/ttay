@@ -16,8 +16,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
-        name: '기출 시간배분 점검',
-        short_name: '시간배분',
+        name: '기출타임',
+        short_name: '기출타임',
         description: 'PDF 위에 Apple Pencil로 풀고, 문항별 시간배분을 점검하는 개인용 앱',
         lang: 'ko',
         display: 'standalone',

@@ -67,8 +67,8 @@ export function AnswerPointsEditor({ questions, answerKey, onChange }: Props) {
         />
       </label>
       <p className="muted small">
-        정답 {answered}/{sorted.length} · 배점 합 <strong className={total === 100 ? 'ok' : 'warn'}>{total}점</strong>
-        {total !== 100 && ' (100점이 아니면 배점을 확인하세요)'} · 배점 칸을 탭하면 2→3→4점으로 바뀝니다.
+        정답 {answered}/{sorted.length} · 객관식 {choiceNos.length} · 단답 {sorted.length - choiceNos.length} · 배점 합 <strong className={total === 100 ? 'ok' : 'warn'}>{total}점</strong>
+        {total !== 100 && ' (100점이 아니면 배점을 확인하세요)'} · 배점 칸을 탭하면 2→3→4점, 오른쪽 '객/단'을 탭하면 객관식↔단답형으로 바뀝니다.
       </p>
       <div className="answer-grid">
         {sorted.map((q) => (
@@ -105,6 +105,17 @@ export function AnswerPointsEditor({ questions, answerKey, onChange }: Props) {
                 }}
               />
             )}
+            <button
+              className={`typ ${q.type}`}
+              aria-label={`${q.no}번 유형: ${q.type === 'choice' ? '5지선다' : '단답형'} (탭하면 바뀜)`}
+              onClick={() => {
+                const k = { ...answerKey };
+                delete k[q.no];
+                onChange(questions.map((x) => (x.no === q.no ? { ...x, type: x.type === 'choice' ? 'short' : 'choice' } : x)), k);
+              }}
+            >
+              {q.type === 'choice' ? '객' : '단'}
+            </button>
           </div>
         ))}
       </div>

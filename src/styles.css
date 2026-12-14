@@ -137,11 +137,15 @@ button { font: inherit; color: inherit; }
 
 /* 떠 있는 필기 도구 바: 작고 반투명하게.
    iPad에서 position: fixed 바가 보이지 않은 일이 있어서 뷰어 안쪽에 absolute로 둔다 (docs/DECISIONS.md). */
-.ink-toolbar {
+.ink-toolbar-wrap {
   position: absolute;
   left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 16px);
   bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 5;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.ink-toolbar {
+  max-width: 100%;
   display: flex; align-items: center; gap: 2px; overflow-x: auto;
   padding: 4px;
   border-radius: 16px;
@@ -149,6 +153,18 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
   color: #222;
 }
+.tool-pop {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px;
+  background: rgba(250, 250, 248, 0.98); box-shadow: 0 4px 20px rgba(0,0,0,.25); color: #222;
+}
+.pop-colors { display: grid; grid-template-columns: repeat(5, 44px); gap: 4px; }
+.pop-color { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); cursor: pointer; }
+.pop-color.on { box-shadow: 0 0 0 3px #222; }
+.pop-sizes { display: flex; gap: 4px; justify-content: center; }
+.pop-size { width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pop-size span { display: block; border-radius: 99px; }
+.pop-size.on { background: rgba(0,0,0,.1); }
+.pop-done { min-height: 40px; border-radius: 10px; border: 0; background: rgba(0,0,0,.07); cursor: pointer; color: #222; font-size: 15px; }
 .tb-btn {
   width: var(--touch); height: var(--touch);
   display: inline-flex; align-items: center; justify-content: center;
@@ -242,9 +258,11 @@ button { font: inherit; color: inherit; }
 .answers .field > span { color: #555; }
 .answers .answer-paste { background: #fff; color: #111; border-color: #ccc; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
 .answers .muted { color: #666; }
-.answer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.answer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+.answer-cell .typ { min-height: 44px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #666; font-size: 13px; cursor: pointer; padding: 0; }
+.answer-cell .typ.short { background: #eef8ef; color: #1a7a3e; border-color: #bfe3c8; }
 .answer-cell {
-  display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; gap: 4px;
+  display: grid; grid-template-columns: 30px 1fr 1fr 36px; align-items: center; gap: 4px;
   padding: 4px 6px; background: #fff; border: 1px solid #ddd; border-radius: 10px;
 }
 .answer-cell .no { font-weight: 700; text-align: center; }
@@ -399,3 +417,14 @@ button { font: inherit; color: inherit; }
 .card-score { font-weight: 700; font-variant-numeric: tabular-nums; }
 .area-edit { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .area-edit .num-field { width: 120px; }
+.seg-gap { width: 14px; }
+.cut-editor { max-width: 560px; }
+.cut-paste { min-height: 84px; padding: 10px 14px; font-size: 15px; resize: vertical; }
+.cut-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.cut-table th { color: var(--muted); font-weight: 500; font-size: 13px; padding: 4px; }
+.cut-table td { padding: 3px 4px; text-align: center; }
+.cut-table input { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 17px; text-align: center; }
+.grade-card .stat-value { color: var(--accent); }
+.grade-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; border-radius: 14px; background: #2a2414; border: 1px solid #5a4a1a; margin-bottom: 16px; }
+.stat-card.as-button { text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+.h-sub { font-size: 14px; font-weight: 400; margin-left: 6px; }

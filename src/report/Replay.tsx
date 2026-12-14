@@ -183,8 +183,8 @@ export function QuestionReplay({
     const ox = -crop.x * box.pageW;
     const oy = -crop.y * box.pageH;
     const visible = visibleStrokesOnPage(state, page).filter((s) => ids.has(s.id)) as StrokeEvent[];
-    for (const s of visible) if (s.tool === 'highlighter') drawStroke(ctx, s.tool, s.color, s.points, box.pageW, box.pageH, ox, oy);
-    for (const s of visible) if (s.tool === 'pen') drawStroke(ctx, s.tool, s.color, s.points, box.pageW, box.pageH, ox, oy);
+    for (const s of visible) if (s.tool === 'highlighter') drawStroke(ctx, s.tool, s.color, s.points, box.pageW, box.pageH, ox, oy, true, s.size);
+    for (const s of visible) if (s.tool === 'pen') drawStroke(ctx, s.tool, s.color, s.points, box.pageW, box.pageH, ox, oy, true, s.size);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, bgReady, box, crop, inkEvents, ids, page]);
 

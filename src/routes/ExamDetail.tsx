@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
-import { getSubject, type AreaDef } from '../config/subjects';
+import { FORMAT_LABEL, LEVELS, levelLabel, subjectFor, type AreaDef } from '../config/subjects';
+import { GradeCutEditor } from '../components/GradeCutEditor';
 import { fmt } from '../report/charts';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { showError } from '../ui/errors';
@@ -20,7 +21,7 @@ export default function ExamDetail() {
     if (!id) return;
     db.exams.get(id).then((e) => {
       setExam(e ?? null);
-      if (e) setAreas(e.areas ?? getSubject(e.subject)?.areas ?? null);
+      if (e) setAreas(e.areas ?? subjectFor(e.subject, e.format)?.areas ?? null);
     }, showError);
     loadSummaries().then((all) => setSums(all.filter((x) => x.session.examId === id)), showError);
   }, [id]);
@@ -36,7 +37,7 @@ export default function ExamDetail() {
       </div>
     );
 
-  const subject = getSubject(exam.subject)!;
+  const subject = subjectFor(exam.subject, exam.format)!;
   const elective = subject.electives.find((e) => e.id === exam.elective)?.label;
   const answered = Object.keys(exam.answerKey ?? {}).length;
   const total = exam.questions.reduce((a, q) => a + q.points, 0);
@@ -58,7 +59,7 @@ export default function ExamDetail() {
       </header>
       <dl className="kv">
         <dt>과목</dt>
-        <dd>{subject.label}{elective && ` · ${elective}`} · {exam.timeLimitMin}분</dd>
+        <dd>{levelLabel(exam.level)} {subject.label} · {FORMAT_LABEL[exam.format ?? 'elective']}{elective && ` · ${elective}`} · {exam.timeLimitMin}분</dd>
         <dt>문항 인식</dt>
         <dd>
           {subject.questionCount - exam.detection.missing.length}/{subject.questionCount}
@@ -68,6 +69,8 @@ export default function ExamDetail() {
         </dd>
         <dt>정답</dt>
         <dd>{answered ? `${answered}/${exam.questions.length} 입력됨` : '없음 (시간 분석만)'}</dd>
+        <dt>등급컷</dt>
+        <dd>{exam.gradeCuts?.length ? `${exam.gradeCuts.length}개 등급 입력됨` : '없음'}</dd>
         <dt>배점 합</dt>
         <dd>{total}점</dd>
         <dt>페이지</dt>
@@ -81,6 +84,37 @@ export default function ExamDetail() {
         <Link to={`/exams/${exam.id}/regions`} className="big-btn ghost">문항 영역 다시 편집</Link>
         <button className="big-btn ghost danger" onClick={remove}>삭제</button>
       </nav>
+
+      <section className="settings-section">
+        <h2>학년</h2>
+        <div className="seg">
+          {LEVELS.map((l) => (
+            <button
+              key={l}
+              className={(exam.level ?? 3) === l ? 'active' : ''}
+              onClick={async () => {
+                await db.exams.update(exam.id, { level: l });
+                setExam({ ...exam, level: l });
+              }}
+            >
+              고{l}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">'내 평균'과 회차 비교는 같은 학년·과목 기록끼리만 합니다.</p>
+      </section>
+
+      <section className="settings-section" id="cuts">
+        <h2>등급컷 (예상 등급·표준점수용)</h2>
+        <GradeCutEditor
+          value={exam.gradeCuts}
+          hint={`이 시험의 등급컷을 입력하면 리포트에 예상 등급·표준점수·백분위가 나옵니다.${exam.elective ? ` 선택과목(${elective}) 기준 컷을 넣으세요.` : ''}`}
+          onSave={async (cuts) => {
+            await db.exams.update(exam.id, { gradeCuts: cuts });
+            setExam({ ...exam, gradeCuts: cuts });
+          }}
+        />
+      </section>
 
       {areas && (
         <section className="settings-section">

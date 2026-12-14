@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useExamPdf } from '../register/useExam';
 import { PdfInkViewer, type ToolChoice, type ZoomLevel } from '../pdf/PdfInkViewer';
 import type { PageSize, PDFDocumentProxy } from '../pdf/pdf';
-import { InkToolbar } from '../components/InkToolbar';
+import { defaultTool, InkToolbar } from '../components/InkToolbar';
 import { InkController } from '../ink/InkController';
 import { getSubject } from '../config/subjects';
 import type { Exam, Session, ViewportEvent } from '../db/types';
@@ -132,7 +132,7 @@ function ExamRunner({ exam, doc, pageSizes, session, resumed }: { exam: Exam; do
   const now = useCallback(() => ink.rel(), [ink]);
   const [rec] = useState(() => new SessionRecorder(session, () => ink.rel()));
   const [answers, setAnswers] = useState<Record<number, number | null>>(() => ({ ...session.finalAnswers }));
-  const [tool, setTool] = useState<ToolChoice>({ kind: 'pen', color: '#111111' });
+  const [tool, setTool] = useState<ToolChoice>(defaultTool);
   const [zoom, setZoom] = useState<ZoomLevel>(1);
   const [canUndo, setCanUndo] = useState(ink.canUndo);
   const [t, setT] = useState(() => now());

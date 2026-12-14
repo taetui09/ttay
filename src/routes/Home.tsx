@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
-import { getSubject } from '../config/subjects';
+import { getSubject, levelLabel } from '../config/subjects';
 import { loadSummaries } from '../data/summaries';
 import { fmt } from '../report/charts';
 
-type Card = Pick<Exam, 'id' | 'subject' | 'title' | 'createdAt'> & {
+type Card = Pick<Exam, 'id' | 'subject' | 'title' | 'createdAt' | 'level'> & {
   attempts: number;
   ongoing: boolean;
   last?: { score: number | null; maxScore: number; ms: number; sessionId: string };
@@ -25,6 +25,7 @@ export default function Home() {
         return {
           id: e.id,
           subject: e.subject,
+          level: e.level,
           title: e.title,
           createdAt: e.createdAt,
           attempts: mine.filter((x) => x.session.endedAt != null).length,
@@ -39,7 +40,7 @@ export default function Home() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <h1>기출 시간배분 점검</h1>
+        <h1>기출타임 <small className="muted h-sub">기출 시간배분 점검</small></h1>
       </header>
       <nav className="home-actions">
         <Link to="/exams/new" className="big-btn">+ 시험지 추가</Link>
@@ -53,7 +54,7 @@ export default function Home() {
         ) : (
           cards.map((c) => (
             <Link key={c.id} to={`/exams/${c.id}`} className="exam-card">
-              <span className="chip">{getSubject(c.subject)?.label ?? c.subject}</span>
+              <span className="chip">{levelLabel(c.level)} {getSubject(c.subject)?.label ?? c.subject}</span>
               <strong>{c.title}</strong>
               <span className="card-meta">
                 <span className="muted">응시 {c.attempts}회</span>

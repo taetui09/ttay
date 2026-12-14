@@ -4,13 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { PageSize, PDFDocumentProxy } from './pdf';
 import { PageView } from './PageView';
 import type { InkController } from '../ink/InkController';
-import { drawStroke, HIGHLIGHT_COLOR, strokeRadiusPx } from '../ink/render';
+import { drawStroke, strokeRadiusPx } from '../ink/render';
 import { farEnough, hitTestStrokes } from '../ink/geometry';
 import type { InkPoint, InkTool } from '../ink/types';
 
 export type ToolChoice =
-  | { kind: 'pen'; color: string }
-  | { kind: 'highlighter' }
+  | { kind: 'pen'; color: string; size: number; slot: number }
+  | { kind: 'highlighter'; color: string; size: number }
   | { kind: 'eraser' };
 
 /** 화면 너비 맞춤 기준 배율 */
@@ -49,7 +49,7 @@ interface Props {
   focus?: { page: number; y: number } | null;
 }
 
-const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111' };
+const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111', size: 0.0032, slot: 0 };
 
 const PAGE_GAP = 16;
 const SIDE_PAD = 12;
@@ -61,6 +61,7 @@ interface Drawing {
   rect: DOMRect; // 시작 시점 페이지의 화면 위치 (펜은 스크롤을 막으므로 그리는 동안 고정)
   tool: InkTool;
   color: string;
+  size: number;
   points: InkPoint[];
   lastX: number;
   lastY: number;
@@ -279,7 +280,7 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
       lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (drawing) {
         const r = drawing.rect;
-        drawStroke(lctx, drawing.tool, drawing.color, drawing.points, r.width, r.height, r.left - wr.left, r.top - wr.top, false);
+        drawStroke(lctx, drawing.tool, drawing.color, drawing.points, r.width, r.height, r.left - wr.left, r.top - wr.top, false, drawing.size);
       } else if (erasing) {
         lctx.beginPath();
         lctx.arc(erasing.x - wr.left, erasing.y - wr.top, ERASER_RADIUS_PX, 0, Math.PI * 2);
@@ -306,7 +307,7 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
           rect.width,
           rect.height,
           ERASER_RADIUS_PX,
-          (s) => strokeRadiusPx(s.tool, rect.width),
+          (s) => strokeRadiusPx(s.tool, rect.width, s.size),
         );
         const group = erasing.group;
         for (const id of ids) ink.dispatch({ type: 'erase', t: ink.rel(), strokeId: id, group });
@@ -352,7 +353,8 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
         page: hit.page,
         rect: hit.rect,
         tool: t.kind === 'highlighter' ? 'highlighter' : 'pen',
-        color: t.kind === 'pen' ? t.color : HIGHLIGHT_COLOR,
+        color: t.color,
+        size: t.size,
         points: [],
         lastX: -1e9,
         lastY: -1e9,
@@ -383,7 +385,7 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
         drawing = null;
         if (commit && e.type === 'pointerup') addPoint(e, d);
         if (commit && d.points.length > 0) {
-          ink.dispatch({ type: 'stroke', id: crypto.randomUUID(), page: d.page, tool: d.tool, color: d.color, points: d.points });
+          ink.dispatch({ type: 'stroke', id: crypto.randomUUID(), page: d.page, tool: d.tool, color: d.color, size: d.size, points: d.points });
           stats.penStrokes++;
           pushStats();
         }

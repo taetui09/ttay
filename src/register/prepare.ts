@@ -4,7 +4,7 @@ import { extractPdfText } from '../pdf/extractText';
 import { ocrPdf } from '../pdf/ocr';
 import { analyzeLayout, detectRegions, type DetectResult } from '../engine/detectRegions';
 import type { PageText } from '../engine/text';
-import { enabledSubjects, type SubjectDef, type SubjectId } from '../config/subjects';
+import { enabledSubjects, type ExamFormat, type Level, type SubjectDef, type SubjectId } from '../config/subjects';
 
 export interface PreparedPdf {
   file: File;
@@ -15,13 +15,22 @@ export interface PreparedPdf {
   hasText: boolean;
   guessSubject?: SubjectId;
   guessTitle?: string;
+  guessLevel?: Level;
+  guessFormat?: ExamFormat;
 }
 
 export type Progress = { phase: 'read' | 'text' | 'ocr-load' | 'ocr' | 'detect'; done: number; total: number };
 
 const compact = (s: string) => s.replace(/\s+/g, '');
 
-export function guessFromFirstPage(text: PageText | undefined): { subject?: SubjectId; title?: string } {
+export interface FirstPageGuess {
+  subject?: SubjectId;
+  title?: string;
+  level?: Level;
+  format?: ExamFormat;
+}
+
+export function guessFromFirstPage(text: PageText | undefined): FirstPageGuess {
   if (!text) return {};
   const all = text.items.map((i) => i.str).join(' ');
   const c = compact(all);
@@ -34,7 +43,22 @@ export function guessFromFirstPage(text: PageText | undefined): { subject?: Subj
   const m = /(\d{4})\s*학년도.*?(\d{1,2})\s*월\s*(모의평가|모의고사|학력평가|전국연합학력평가)/.exec(flat);
   if (m) title = `${m[1]} ${m[2]}월 ${m[3] === '모의평가' ? '모평' : m[3]}`;
   else if (/(\d{4})\s*학년도\s*대학수학능력시험\s*문제지/.test(flat)) title = `${/(\d{4})/.exec(flat)![1]} 수능`;
-  return { subject, title };
+
+  // 학년: "고1", "1학년". 없으면 고3(평가원 모평·수능)
+  // 본문 속 글자와 헷갈리지 않게 페이지 위쪽 머리글에서만 찾는다.
+  const head = compact(text.items.filter((i) => i.y < 0.2).map((i) => i.str).join(''));
+  const lv = /고([123])(?!\d)/.exec(head) ?? /([123])학년(?!도)/.exec(head);
+  const level = (lv ? Number(lv[1]) : undefined) as Level | undefined;
+  // 학평 제목: "2025년 3월 고1 전국연합학력평가"
+  const hm = /(\d{4})\s*년\s*(\d{1,2})\s*월\s*고?\s*([123])?.*?(전국연합)?학력평가/.exec(flat);
+  if (!title && hm) title = `${hm[1]} ${hm[2]}월${level ? ` 고${level}` : ''} 학평`;
+  // 학년도: "2028학년도" 그대로, "2027년 … 학력평가"면 다음 해 학년도
+  const hy = /(\d{4})\s*학년도/.exec(flat);
+  const schoolYear = hy ? Number(hy[1]) : hm ? Number(hm[1]) + 1 : undefined;
+  let format: ExamFormat | undefined;
+  if ((level && level < 3) || (schoolYear && schoolYear >= 2028)) format = 'common';
+  else if (schoolYear) format = 'elective';
+  return { subject, title, level, format };
 }
 
 export async function preparePdf(file: File, onProgress?: (p: Progress) => void): Promise<PreparedPdf> {
@@ -44,7 +68,7 @@ export async function preparePdf(file: File, onProgress?: (p: Progress) => void)
   const text = await extractPdfText(doc, (done, total) => onProgress?.({ phase: 'text', done, total }));
   const chars = text.reduce((a, p) => a + p.items.reduce((b, i) => b + i.str.trim().length, 0), 0);
   const g = guessFromFirstPage(text[0]);
-  return { file, doc, pageSizes, text, hasText: chars > 50, guessSubject: g.subject, guessTitle: g.title };
+  return { file, doc, pageSizes, text, hasText: chars > 50, guessSubject: g.subject, guessTitle: g.title, guessLevel: g.level, guessFormat: g.format };
 }
 
 /** 텍스트 레이어에서 찾은 선택과목 (스캔 PDF면 빈 배열) */

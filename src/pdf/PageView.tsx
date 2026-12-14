@@ -79,7 +79,7 @@ export const PageView = memo(function PageView({ doc, index, cssW, cssH, ink }: 
     };
     redraw();
     const unsub = ink.subscribePage(index, (ch) => {
-      if (ch.kind === 'append') drawStroke(ctx, ch.stroke.tool, ch.stroke.color, ch.stroke.points, c.width, c.height);
+      if (ch.kind === 'append') drawStroke(ctx, ch.stroke.tool, ch.stroke.color, ch.stroke.points, c.width, c.height, 0, 0, true, ch.stroke.size);
       else redraw();
     });
     return () => {

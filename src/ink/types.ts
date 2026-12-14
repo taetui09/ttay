@@ -12,6 +12,8 @@ export interface StrokeEvent {
   page: number;
   tool: InkTool;
   color: string;
+  /** 굵기(페이지 너비 대비). 없으면 도구 기본값 (예전 기록) */
+  size?: number;
   points: InkPoint[];
 }
 

@@ -26,9 +26,13 @@ const HIGHLIGHTER_OPTIONS: StrokeOptions = {
   simulatePressure: false,
 };
 
+/** 고를 수 있는 굵기 (페이지 너비 대비). 가운데가 기본값 */
+export const PEN_SIZES = [0.0016, 0.0024, 0.0032, 0.0044, 0.006];
+export const HIGHLIGHTER_SIZES = [0.012, 0.02, 0.03];
+
 /** 화면상 획 반지름(px). 지우개 판정용. */
-export function strokeRadiusPx(tool: InkTool, pageCssW: number): number {
-  return (TOOL_SIZE[tool] * pageCssW) / 2;
+export function strokeRadiusPx(tool: InkTool, pageCssW: number, size?: number): number {
+  return ((size ?? TOOL_SIZE[tool]) * pageCssW) / 2;
 }
 
 function outlinePath(points: number[][]): Path2D {
@@ -59,10 +63,11 @@ export function drawStroke(
   ox = 0,
   oy = 0,
   last = true,
+  sizeRatio?: number,
 ) {
   if (pts.length === 0) return;
   const input = pts.map(([x, y, p]) => [ox + x * w, oy + y * h, p || 0.5]);
-  const size = TOOL_SIZE[tool] * w;
+  const size = (sizeRatio ?? TOOL_SIZE[tool]) * w;
   const outline = getStroke(input, { ...(tool === 'pen' ? PEN_OPTIONS : HIGHLIGHTER_OPTIONS), size, last });
   ctx.save();
   if (tool === 'highlighter') {
@@ -76,6 +81,6 @@ export function drawStroke(
 
 export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: StrokeEvent[], w: number, h: number) {
   // 형광펜을 먼저 그려서 펜 글씨가 위에 오게 한다.
-  for (const s of strokes) if (s.tool === 'highlighter') drawStroke(ctx, s.tool, s.color, s.points, w, h);
-  for (const s of strokes) if (s.tool === 'pen') drawStroke(ctx, s.tool, s.color, s.points, w, h);
+  for (const s of strokes) if (s.tool === 'highlighter') drawStroke(ctx, s.tool, s.color, s.points, w, h, 0, 0, true, s.size);
+  for (const s of strokes) if (s.tool === 'pen') drawStroke(ctx, s.tool, s.color, s.points, w, h, 0, 0, true, s.size);
 }

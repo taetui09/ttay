@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { db, newId, requestPersistentStorage } from '../db/db';
 import type { Exam, PassageSet, Question } from '../db/types';
-import { enabledSubjects, getSubject, type SubjectId } from '../config/subjects';
+import { enabledSubjects, FORMAT_LABEL, LEVELS, subjectFor, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
 import { electivesInPdf, preparePdf, progressLabel, runDetection, type PreparedPdf, type Progress } from '../register/prepare';
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
@@ -21,6 +21,8 @@ export default function Register() {
   const [subjectId, setSubjectId] = useState<SubjectId | ''>('');
   const [title, setTitle] = useState('');
   const [elective, setElective] = useState<string | null>(null);
+  const [level, setLevel] = useState<Level>(3);
+  const [format, setFormat] = useState<ExamFormat>('elective');
   const [method, setMethod] = useState<'text' | 'ocr'>('text');
   const [pages, setPages] = useState<number[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -30,7 +32,7 @@ export default function Register() {
 
   useEffect(() => () => void prep?.doc.loadingTask.destroy(), [prep]);
 
-  const subject = subjectId ? getSubject(subjectId) : undefined;
+  const subject = subjectId ? subjectFor(subjectId, format) : undefined;
   const found = prep && subject ? electivesInPdf(prep, subject) : [];
   // 텍스트로 선택과목을 찾았으면 그중에서 고르게 하고, 스캔 PDF면 '없음'도 허용
   const electiveOptions = subject ? subject.electives.filter((e) => !prep?.hasText || found.includes(e.id)) : [];
@@ -43,6 +45,8 @@ export default function Register() {
       const p = await preparePdf(f, setProgress);
       setPrep(p);
       if (p.guessSubject) setSubjectId(p.guessSubject);
+      setLevel(p.guessLevel ?? 3);
+      setFormat(p.guessFormat ?? (p.guessLevel && p.guessLevel < 3 ? 'common' : 'elective'));
       setTitle((t) => t || p.guessTitle || f.name.replace(/\.pdf$/i, ''));
       setElective(null);
     } catch (e) {
@@ -96,6 +100,8 @@ export default function Register() {
         subject: subject.id as SubjectId,
         title: title.trim(),
         elective: elective || undefined,
+        level,
+        format,
         createdAt: Date.now(),
         pdf: new Blob([await prep.file.arrayBuffer()], { type: 'application/pdf' }),
         pageCount: prep.pageSizes.length,
@@ -204,14 +210,40 @@ export default function Register() {
             </div>
           </div>
 
+          <div className="field">
+            <span>③ 학년 · 형식 <small className="muted">(PDF 첫 페이지로 자동 선택, 바꿀 수 있음)</small></span>
+            <div className="seg">
+              {LEVELS.map((l) => (
+                <button
+                  key={l}
+                  className={level === l ? 'active' : ''}
+                  onClick={() => {
+                    setLevel(l);
+                    if (l < 3) setFormat('common');
+                    setElective(null);
+                  }}
+                >
+                  고{l}
+                </button>
+              ))}
+            </div>
+            <div className="seg">
+              {(['elective', 'common'] as ExamFormat[]).map((f) => (
+                <button key={f} className={format === f ? 'active' : ''} disabled={f === 'elective' && level < 3} onClick={() => { setFormat(f); setElective(null); }}>
+                  {FORMAT_LABEL[f]} <small>{f === 'elective' ? '고3·수능 ~2027' : '고1·2, 2028 수능~'}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="field">
-            <span>③ 제목</span>
-            <input className="text-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 2025 6월 모평" />
+            <span>④ 제목</span>
+            <input className="text-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 2025 6월 모평, 2025 3월 고1 학평" />
           </label>
 
           {needElective && (
             <div className="field">
-              <span>④ 응시할 선택과목</span>
+              <span>⑤ 응시할 선택과목</span>
               <div className="seg">
                 {electiveOptions.map((e) => (
                   <button key={e.id} className={elective === e.id ? 'active' : ''} onClick={() => setElective(e.id)}>
