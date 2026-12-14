@@ -62,7 +62,9 @@ export default function Sandbox() {
       </header>
 
       {doc ? (
-        <PdfInkViewer doc={doc} pageSizes={sizes} ink={ink} tool={tool} zoom={zoom} onStats={setStats} />
+        <PdfInkViewer doc={doc} pageSizes={sizes} ink={ink} tool={tool} zoom={zoom} onStats={setStats}>
+          <InkToolbar tool={tool} onTool={setTool} zoom={zoom} onZoom={setZoom} canUndo={canUndo} onUndo={() => ink.undo()} />
+        </PdfInkViewer>
       ) : (
         <div className="sandbox-empty">
           <p>모의고사·기출 PDF를 열어서 Apple Pencil로 써 보세요.</p>
@@ -72,10 +74,6 @@ export default function Sandbox() {
           </button>
           {error && <p className="error">{error}</p>}
         </div>
-      )}
-
-      {doc && (
-        <InkToolbar tool={tool} onTool={setTool} zoom={zoom} onZoom={setZoom} canUndo={canUndo} onUndo={() => ink.undo()} />
       )}
 
       {doc && showDebug && stats && (

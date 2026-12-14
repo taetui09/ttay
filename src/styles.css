@@ -135,19 +135,18 @@ button { font: inherit; color: inherit; }
   z-index: 2;
 }
 
-/* 떠 있는 필기 도구 바: 작고 반투명하게 */
+/* 떠 있는 필기 도구 바: 작고 반투명하게.
+   iPad에서 position: fixed 바가 보이지 않은 일이 있어서 뷰어 안쪽에 absolute로 둔다 (docs/DECISIONS.md). */
 .ink-toolbar {
-  position: fixed;
-  left: 50%; transform: translateX(-50%);
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  z-index: 10;
-  display: flex; align-items: center; gap: 2px;
+  position: absolute;
+  left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 16px);
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex; align-items: center; gap: 2px; overflow-x: auto;
   padding: 4px;
   border-radius: 16px;
-  background: rgba(250, 250, 248, 0.82);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+  background: rgba(250, 250, 248, 0.94);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
   color: #222;
 }
 .tb-btn {
@@ -256,3 +255,81 @@ button { font: inherit; color: inherit; }
 .answer-cell .pts.p4 { background: #ffeede; }
 .answer-cell .ans { font-size: 20px; }
 .answer-cell input.ans { width: 100%; text-align: center; font-size: 17px; padding: 0; }
+
+/* ---------- 오류 표시 ---------- */
+.error-banner {
+  position: fixed; z-index: 100; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top));
+  padding: 10px 14px; border-radius: 12px; background: #4a1114; color: #fff; font-size: 15px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.35);
+}
+.error-banner small { opacity: .7; }
+
+/* ---------- 응시 ---------- */
+.take-body { flex: 1; min-height: 0; display: flex; }
+.take-body .viewer { min-width: 0; }
+.clock {
+  min-height: var(--touch); min-width: 84px; padding: 0 12px; border-radius: 10px; border: 0; cursor: pointer;
+  background: rgba(0,0,0,.06); color: #111; font: 700 20px/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
+}
+.clock.warn { color: #d46a00; background: #fff0dc; }
+.clock.danger { color: #d0161c; background: #ffe3e3; }
+.clock.hidden-clock { font: 500 14px/1 system-ui, sans-serif; color: #777; background: transparent; }
+.hold-btn {
+  position: relative; overflow: hidden; min-height: var(--touch); min-width: 64px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid #c9c9c4; background: #fff; color: #222; font-weight: 700; cursor: pointer;
+  touch-action: none;
+}
+.hold-fill { position: absolute; inset: 0; width: 0; background: #ff5a5f; }
+.hold-btn.holding .hold-fill { width: 100%; transition: width var(--hold-ms) linear; }
+.hold-label { position: relative; }
+.hold-btn.holding { color: #fff; }
+
+.omr {
+  flex: none; width: 282px; display: flex; flex-direction: column; min-height: 0;
+  background: #fbfbf9; border-left: 1px solid #d6d6d2; color: #111;
+  padding-right: env(safe-area-inset-right);
+}
+.omr-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-bottom: 1px solid #e2e2de; }
+.omr-count { flex: 1; color: #777; font-size: 14px; }
+.omr-close { width: var(--touch); height: var(--touch); border: 0; background: transparent; font-size: 26px; color: #555; cursor: pointer; }
+.omr-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 4px 80px; overscroll-behavior: contain; }
+.omr-row { display: flex; align-items: center; gap: 0; border-bottom: 1px solid #eee; }
+.omr-row.done .omr-no { color: #1a9e6e; }
+.omr-no { width: 32px; flex: none; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.omr-c {
+  width: 46px; height: 44px; flex: none; border: 0; background: transparent; cursor: pointer;
+  font-size: 24px; line-height: 1; color: #9a9a96;
+}
+.omr-c.on { color: #fff; background: radial-gradient(circle, #111 0 15px, transparent 16px); }
+.omr-short {
+  flex: 1; min-height: 44px; margin: 2px 4px; border-radius: 10px; border: 1px dashed #bbb; background: #fff;
+  font-size: 18px; font-weight: 700; color: #111; cursor: pointer;
+}
+.omr-row:not(.done) .omr-short { color: #999; font-weight: 400; font-size: 14px; }
+.omr-short.editing { border-style: solid; border-color: #1f5fe0; }
+.keypad { flex: none; padding: 8px; border-bottom: 1px solid #ddd; background: #f2f2ee; }
+.keypad-display { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 8px 8px; }
+.keypad-display strong { font-size: 28px; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.keypad-grid button, .keypad-actions button {
+  min-height: 48px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 20px; color: #111; cursor: pointer;
+}
+.keypad-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.keypad-actions button { font-size: 16px; }
+.keypad-actions .primary { background: #111; color: #fff; border-color: #111; }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { width: min(460px, 100%); padding: 24px; border-radius: 18px; background: var(--panel); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.modal h2 { margin: 0 0 8px; }
+.modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.modal-actions small { font-weight: 400; opacity: .8; margin-left: 4px; }
+
+.pre-start { display: flex; flex-direction: column; min-height: 100%; }
+.pre-card { margin: auto; width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.pre-card h1 { margin: 0; font-size: 30px; }
+.pre-facts { display: flex; gap: 28px; margin: 0; }
+.pre-facts dt { color: var(--muted); font-size: 14px; }
+.pre-facts dd { margin: 0; font-size: 26px; font-weight: 700; }
+.pre-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.start-btn { min-height: 72px; min-width: 200px; font-size: 24px; border-radius: 18px; }
+.countdown { margin: auto; font-size: 160px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }

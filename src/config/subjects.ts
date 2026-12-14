@@ -9,6 +9,13 @@ export interface ElectiveDef {
   label: string;
 }
 
+/** 문항 번호 구간 (국어 독서·문학·선택 등). 리포트의 영역별 시간과 회차 비교에 쓴다. */
+export interface AreaDef {
+  label: string;
+  from: number;
+  to: number;
+}
+
 export interface SubjectDef {
   id: string;
   label: string;
@@ -25,6 +32,10 @@ export interface SubjectDef {
   /** 선택과목 구간. 없으면 null (2028 구조 등) */
   electiveRange: { from: number; to: number } | null;
   electives: ElectiveDef[];
+  /** 영역 기본값. 시험지마다 바꿀 수 있다 (Exam.areas). 없으면 영역 지표를 만들지 않는다. */
+  areas?: AreaDef[];
+  /** 회차 비교 구간: 'areas'면 영역별, 숫자면 그 문항 수씩 */
+  compareGroups: 'areas' | number;
   /** v1에서 쓰지 않는 과목은 false */
   enabled: boolean;
 }
@@ -44,6 +55,13 @@ export const subjects = {
       { id: 'speech', label: '화법과 작문' },
       { id: 'language', label: '언어와 매체' },
     ],
+    // 현행 체제 기본값. 예전 체제 시험지는 시험지 상세에서 바꾼다 (docs/DECISIONS.md)
+    areas: [
+      { label: '독서', from: 1, to: 17 },
+      { label: '문학', from: 18, to: 34 },
+      { label: '선택', from: 35, to: 45 },
+    ],
+    compareGroups: 'areas',
     enabled: true,
   },
   math: {
@@ -62,6 +80,7 @@ export const subjects = {
       { id: 'calculus', label: '미적분' },
       { id: 'geometry', label: '기하' },
     ],
+    compareGroups: 5,
     enabled: true,
   },
 } satisfies Record<string, SubjectDef>;

@@ -3,22 +3,27 @@ import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom';
 import Home from './routes/Home';
 import Placeholder from './routes/Placeholder';
 import Settings from './routes/Settings';
+import { ErrorBanner, ErrorBoundary } from './ui/errors';
 
 const Sandbox = lazy(() => import('./routes/Sandbox'));
 const Register = lazy(() => import('./routes/Register'));
 const ExamDetail = lazy(() => import('./routes/ExamDetail'));
 const ExamEdit = lazy(() => import('./routes/ExamEdit'));
-const TakePreview = lazy(() => import('./routes/TakePreview'));
+const TakeExam = lazy(() => import('./routes/Take'));
+const Report = lazy(() => import('./routes/Report'));
+const Records = lazy(() => import('./routes/Records'));
 
 function Take() {
   const { examId } = useParams();
   if (examId === 'sandbox') return <Sandbox />;
-  return <TakePreview />;
+  return <TakeExam />;
 }
 
 export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <ErrorBanner />
+      <ErrorBoundary>
       <Suspense fallback={<div className="dark-page muted">불러오는 중…</div>}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -27,12 +32,13 @@ export default function App() {
           <Route path="/exams/:id/regions" element={<ExamEdit mode="regions" />} />
           <Route path="/exams/:id/answers" element={<ExamEdit mode="answers" />} />
           <Route path="/take/:examId" element={<Take />} />
-          <Route path="/report/:sessionId" element={<Placeholder title="리포트" stage={6} />} />
-          <Route path="/records" element={<Placeholder title="기록" stage={7} />} />
+          <Route path="/report/:sessionId" element={<Report />} />
+          <Route path="/records" element={<Records />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Placeholder title="페이지 없음" stage={1} />} />
         </Routes>
       </Suspense>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

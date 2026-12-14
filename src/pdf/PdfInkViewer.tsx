@@ -1,4 +1,5 @@
 // PDF 본문 + Pencil 전용 필기. SPEC 3-3 "레이아웃", "입력 규칙", 6장 "성능".
+import { showError } from '../ui/errors';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PageSize, PDFDocumentProxy } from './pdf';
 import { PageView } from './PageView';
@@ -38,6 +39,12 @@ interface Props {
   onStats?: (s: InputStats) => void;
   /** 페이지 위에 겹쳐 그릴 요소 (문항 박스 등). 좌표는 페이지 CSS px. */
   overlay?: (page: number, w: number, h: number) => ReactNode;
+  /** 필기를 보여주기만 하고 입력은 받지 않는다 (리플레이) */
+  readOnly?: boolean;
+  /** 스크롤이 300ms 멈출 때마다: 화면 중앙의 원본 페이지와 그 페이지에서 보이는 y 범위(0~1) */
+  onViewport?: (v: { page: number; y0: number; y1: number }) => void;
+  /** 뷰어 안쪽 아래에 띄울 요소 (필기 도구 바) */
+  children?: ReactNode;
 }
 
 const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111' };
@@ -64,7 +71,7 @@ interface Erasing {
   y: number;
 }
 
-export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay }: Props) {
+export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay, readOnly, onViewport, children }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
@@ -111,20 +118,48 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
     setRenderRange((r) => (r[0] === a && r[1] === b ? r : [a, b]));
   }, [layout]);
 
+  // SPEC 3-3 viewport 이벤트: 스크롤이 멈추면(300ms) 화면 중앙의 페이지와 보이는 y 범위
+  const viewportCb = useRef(onViewport);
+  viewportCb.current = onViewport;
+  const emitViewport = useCallback(() => {
+    const el = scrollRef.current;
+    const cb = viewportCb.current;
+    if (!el || !cb || !layout.pages.length) return;
+    const top = el.scrollTop;
+    const bottom = top + el.clientHeight;
+    const mid = (top + bottom) / 2;
+    let best = layout.pages[0];
+    let bestD = Infinity;
+    for (const p of layout.pages) {
+      const d = mid < p.top ? p.top - mid : mid > p.top + p.h ? mid - (p.top + p.h) : 0;
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    const clamp = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
+    cb({ page: best.index, y0: clamp((top - best.top) / best.h), y1: clamp((bottom - best.top) / best.h) });
+  }, [layout]);
+
   useEffect(() => {
     const el = scrollRef.current!;
     let raf = 0;
+    let timer = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(updateRange);
+      clearTimeout(timer);
+      timer = window.setTimeout(emitViewport, 300);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     updateRange();
+    timer = window.setTimeout(emitViewport, 300);
     return () => {
       el.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
+      clearTimeout(timer);
     };
-  }, [updateRange]);
+  }, [updateRange, emitViewport]);
 
   // 확대 배율이 바뀌어도 보던 위치를 유지한다.
   const anchor = useRef<{ fy: number; fx: number } | null>(null);
@@ -170,10 +205,15 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
   statsCb.current = onStats;
 
   useEffect(() => {
-    if (!ink) return;
+    if (!ink || readOnly) return;
     const scroller = scrollRef.current!;
     const live = liveRef.current!;
-    const lctx = live.getContext('2d')!;
+    const lctx = live.getContext('2d');
+    if (!lctx) {
+      // iPad Safari는 캔버스 메모리 한도를 넘으면 null을 돌려준다.
+      showError('필기 캔버스를 만들 수 없습니다 (메모리 부족). 앱을 완전히 닫았다가 다시 여세요.');
+      return;
+    }
     const wrap = wrapRef.current!;
 
     let drawing: Drawing | null = null;
@@ -377,7 +417,7 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
       cancelAnimationFrame(raf);
       clearTimeout(statsTimer);
     };
-  }, [ink]);
+  }, [ink, readOnly]);
 
   const [a, b] = renderRange;
   return (
@@ -402,6 +442,7 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
         </div>
       </div>
       <canvas ref={liveRef} className="live-canvas" />
+      {children}
     </div>
   );
 }

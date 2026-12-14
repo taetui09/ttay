@@ -1,3 +1,4 @@
+import { showError } from '../ui/errors';
 import { memo, useEffect, useRef } from 'react';
 import type { PDFDocumentProxy } from './pdf';
 import { canvasScaleFor, releaseCanvas } from './pdf';
@@ -67,7 +68,11 @@ export const PageView = memo(function PageView({ doc, index, cssW, cssH, ink }: 
     const scale = Math.min(2, canvasScaleFor(cssW, cssH));
     c.width = Math.floor(cssW * scale);
     c.height = Math.floor(cssH * scale);
-    const ctx = c.getContext('2d')!;
+    const ctx = c.getContext('2d');
+    if (!ctx) {
+      showError('필기 캔버스를 만들 수 없습니다 (메모리 부족).');
+      return;
+    }
     const redraw = () => {
       ctx.clearRect(0, 0, c.width, c.height);
       drawStrokes(ctx, ink.strokesOnPage(index), c.width, c.height);

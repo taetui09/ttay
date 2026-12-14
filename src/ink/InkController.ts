@@ -1,14 +1,16 @@
 // 필기 상태와 원본 이벤트 로그를 들고 있는 UI 바깥의 객체.
 // React 리렌더 없이 페이지 캔버스에 직접 알린다 (필기 지연 최소화).
-import { applyInkEvent, emptyInkState, visibleStrokesOnPage, type InkState } from './inkState';
+import { applyInkEvent, buildInkState, emptyInkState, visibleStrokesOnPage, type InkState } from './inkState';
 import type { InkEvent, StrokeEvent } from './types';
 
 export type PageChange = { kind: 'append'; stroke: StrokeEvent } | { kind: 'redraw' };
 
 export class InkController {
-  readonly state: InkState = emptyInkState();
+  state: InkState = emptyInkState();
   /** 원본 이벤트. 추가만 하고 수정하지 않는다. */
-  readonly events: InkEvent[] = [];
+  events: InkEvent[] = [];
+  /** 새 필기 이벤트가 생길 때마다 불린다 (응시 기록용) */
+  onEvent?: (ev: InkEvent) => void;
   /** performance.now() 기준 시작 시각. 시작 = 0 */
   t0: number;
 
@@ -26,11 +28,20 @@ export class InkController {
 
   dispatch(ev: InkEvent) {
     this.events.push(ev);
+    this.onEvent?.(ev);
     const pages = applyInkEvent(this.state, ev);
     for (const p of pages) {
       const change: PageChange = ev.type === 'stroke' ? { kind: 'append', stroke: ev } : { kind: 'redraw' };
       this.pageListeners.get(p)?.forEach((fn) => fn(change));
     }
+    this.listeners.forEach((fn) => fn());
+  }
+
+  /** 이벤트 목록으로 상태를 통째로 바꾼다 (이어서 풀기, 리플레이). onEvent는 부르지 않는다. */
+  load(events: InkEvent[]) {
+    this.events = events;
+    this.state = buildInkState(events);
+    for (const set of this.pageListeners.values()) set.forEach((fn) => fn({ kind: 'redraw' }));
     this.listeners.forEach((fn) => fn());
   }
 
