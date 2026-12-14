@@ -7,6 +7,8 @@ import type { ReferenceTimes } from '../db/types';
 import { enabledSubjects, type Points } from '../config/subjects';
 import { deleteAll, exportBackup, importBackup, parseBackup, saveFile } from '../data/backup';
 import { showError } from '../ui/errors';
+import { loadPrefs, savePrefs, type ImportPrefs } from '../features/ebsi/importer';
+import { subjects } from '../config/subjects';
 
 
 export default function Settings() {
@@ -79,6 +81,8 @@ export default function Settings() {
         <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>설정</h1>
       </header>
+
+      <ElectivePrefs />
 
       <section className="settings-section">
         <h2>기준 시간 (분)</h2>
@@ -165,5 +169,34 @@ export default function Settings() {
         <button className="big-btn ghost danger" onClick={() => doDeleteAll().catch(showError)}>데이터 전체 삭제</button>
       </section>
     </div>
+  );
+}
+
+/** EBSi 빠른 가져오기에서 고3 선택과목형 시험지를 받을 때 쓸 선택과목 */
+function ElectivePrefs() {
+  const [p, setP] = useState<ImportPrefs | null>(null);
+  useEffect(() => {
+    loadPrefs().then(setP, showError);
+  }, []);
+  if (!p) return null;
+  const set = (s: 'korean' | 'math', id: string) => {
+    const next = { electives: { ...p.electives, [s]: id } };
+    setP(next);
+    savePrefs(next).catch(showError);
+  };
+  return (
+    <section className="settings-section">
+      <h2>내 선택과목 (고3·수능 ~2027 시험지 가져오기)</h2>
+      {(['korean', 'math'] as const).map((s) => (
+        <div key={s} className="seg" style={{ marginBottom: 8 }}>
+          <span className="muted small" style={{ alignSelf: 'center', width: 40 }}>{subjects[s].label}</span>
+          {subjects[s].electives.map((e) => (
+            <button key={e.id} className={p.electives[s] === e.id ? 'active' : ''} onClick={() => set(s, e.id)}>
+              {e.label}
+            </button>
+          ))}
+        </div>
+      ))}
+    </section>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import type { PassageSet, Question } from '../db/types';
-import { subjectFor, type ExamFormat } from '../config/subjects';
+import { examSubject, type ExamFormat } from '../config/subjects';
 import { useExamPdf } from '../register/useExam';
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
@@ -15,7 +15,7 @@ export default function ExamEdit({ mode }: { mode: 'regions' | 'answers' }) {
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [sets, setSets] = useState<PassageSet[]>([]);
   const [answerKey, setAnswerKey] = useState<Record<number, number>>({});
-  const [meta, setMeta] = useState<{ subject: string; format?: ExamFormat; title: string; pages: number[] } | null>(null);
+  const [meta, setMeta] = useState<{ subject: string; format?: ExamFormat; questionCount?: number; title: string; pages: number[] } | null>(null);
 
   // 정답 편집은 PDF가 필요 없으므로 DB만 읽는다.
   useEffect(() => {
@@ -25,11 +25,11 @@ export default function ExamEdit({ mode }: { mode: 'regions' | 'answers' }) {
       setQuestions(e.questions);
       setSets(e.sets);
       setAnswerKey(e.answerKey ?? {});
-      setMeta({ subject: e.subject, format: e.format, title: e.title, pages: e.pages });
+      setMeta({ subject: e.subject, format: e.format, questionCount: e.questionCount, title: e.title, pages: e.pages });
     });
   }, [id]);
 
-  const subject = meta ? subjectFor(meta.subject, meta.format) : undefined;
+  const subject = meta ? examSubject(meta) : undefined;
   // 리포트에서 '정답 입력하고 채점'으로 왔으면 저장 후 리포트로 돌아간다.
   const [params] = useSearchParams();
   const backTo = params.get('back');

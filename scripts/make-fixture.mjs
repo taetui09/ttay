@@ -9,11 +9,19 @@ const [, , src, dst] = process.argv;
 const root = new URL('../node_modules/pdfjs-dist/', import.meta.url).pathname;
 const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(src)), cMapUrl: root + 'cmaps/', cMapPacked: true, standardFontDataUrl: root + 'standard_fonts/' }).promise;
 
-const KEEP = /화법과\s*작문|언어와\s*매체|확률과\s*통계|미적분|기하|지선다형|단답형|저작권/;
+// 인식에 쓰이는 낱말(선택과목 이름, 문항 형식, 저작권 줄 표시)만 그 낱말 자체를 남긴다.
+// 줄 전체를 남기면 '포기하고'처럼 낱말을 품은 본문 문장이 그대로 새어 나간다.
+const KEEP = /화법과\s*작문|언어와\s*매체|확률과\s*통계|미적분|기하|지선다형|단답형|저작권/gu;
+// 숫자·괄호·문장부호·'점'만 남기고 가린다. 한글은 '가', 그 밖의 글자는 '■' (한글 여부가 제목 판별에 쓰임)
+const mask = (s) => s.replace(/[^\d\s.\[\]()～~∼\-–점?,:]/gu, (c) => (/[가-힣]/.test(c) ? '가' : '■'));
 const redact = (s) => {
-  if (KEEP.test(s)) return s;
-  // 숫자·괄호·문장부호·'점'만 남기고 가린다. 한글은 '가', 그 밖의 글자는 '■' (한글 여부가 제목 판별에 쓰임)
-  return s.replace(/[^\d\s.\[\]()～~∼\-–점?,:]/gu, (c) => (/[가-힣]/.test(c) ? '가' : '■'));
+  let out = '';
+  let last = 0;
+  for (const m of s.matchAll(KEEP)) {
+    out += mask(s.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + mask(s.slice(last));
 };
 
 const pages = [];

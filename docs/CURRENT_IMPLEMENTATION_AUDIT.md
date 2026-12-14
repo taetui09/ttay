@@ -11,14 +11,14 @@
 | 저장 | 기기 안 IndexedDB만 (서버·로그인 없음). 시험지 PDF·필기 이벤트·응시 기록 모두 기기에. JSON 백업/복원으로 기기 이동 | `src/db/db.ts`, `src/data/backup.ts` |
 | 배포 | GitHub Pages 정적 호스팅, `BASE_PATH=/ttay/`, 404.html로 내부 경로 직접 접근 처리 | `.github/workflows/pages.yml` |
 | 대상 기기 | iPad + Apple Pencil, Safari 홈 화면 PWA | `CLAUDE.md`, `SPEC.md` |
-| 테스트 | Vitest 71개 (엔진·타임라인·등급·인식·EBSi 주소 규칙) + scratchpad의 Playwright e2e 스크립트(저장소 밖) | `src/**/*.test.ts` |
+| 테스트 | Vitest 89개 (엔진·타임라인·등급·인식·EBSi 주소 규칙·가져오기 목록·정답표·판 구분) + scratchpad의 Playwright e2e 스크립트(저장소 밖) | `src/**/*.test.ts` |
 
 ## 2. 화면(라우트) 목록
 
 | 경로 | 화면 | 실제 동작 | 근거 |
 |---|---|---|---|
 | `/` | 홈: 시험지 카드(학년·과목·최근 점수·시간·응시 중), [EBSi 기출 찾기], [내 PDF 가져오기], 기록, 설정, 필기 테스트 | 동작 | `src/routes/Home.tsx` |
-| `/ebsi` | EBSi 기출 찾기 (이번 단계 추가) | 동작 (e2e 확인) | `src/features/ebsi/EbsiPage.tsx` |
+| `/ebsi` | EBSi 기출 찾기 + 빠른 가져오기(북마크로 보낸 목록 붙여넣기 → 여러 개 자동 등록·정답) | 동작 (e2e: 저장한 실제 EBSi 화면에서 18개 → 4개 가져오기) | `src/features/ebsi/EbsiPage.tsx`, `ImportPanel.tsx`, `importer.ts` |
 | `/view?src=` | EBSi 원문 PDF 앱 안 보기 (저장 안 함) | 동작 (e2e: 실제 공개 PDF 6쪽 렌더) | `src/features/ebsi/DocViewer.tsx` |
 | `/exams/new` | 시험지 등록: PDF → 과목·학년·형식·제목·선택과목 → 문항 자동 인식(텍스트→OCR) → 영역 확인 → 정답·배점. `?src=`로 EBSi 링크 등록 | 동작 | `src/routes/Register.tsx`, `src/register/prepare.ts` |
 | `/exams/:id` | 시험지 상세: 응시, 출처(EBSi 문제지·정답·해설 링크), 학년, 등급컷, 영역, 응시 목록 | 동작 | `src/routes/ExamDetail.tsx` |
@@ -39,6 +39,7 @@
 | 공식 API 사용 | 해당 없음 | 공개 API 문서 확인되지 않음 | 2026-12-14 조사(아래 4장) | — |
 | 앱 안 검색 결과 목록(자동 조회) | **미구현(정책상 하지 않음)** | 목록은 `previousPaperListAjax.ajax`로만 내려오고 robots.txt가 `*.ajax$` 금지 | robots.txt, 검색 페이지 HTML | EBSi 허락이 있으면 재검토 |
 | 학년·연도·월·과목·자료 종류 필터 | 부분 구현 | 학년은 앱에서, 나머지는 EBSi 화면에서 (EBSi 페이지가 주소 파라미터를 받지 않음) | `?year=` 등을 넣어도 기본값 그대로임을 확인 | — |
+| 여러 시험지 한 번에 가져오기 | 구현 완료 | 북마크 [기출타임으로 보내기]가 로그인한 사용자가 보고 있는 화면의 다운로드 주소만 모음(서버 요청 없음) → 앱에 붙여넣기 → 체크 목록 → 차례로 받기·인식·정답표 읽기·저장 | 단위 테스트 + e2e(저장한 실제 EBSi 화면) | iPad Safari에서 북마크 설치·EBSi 검색 결과 화면 확인 |
 | 문제지·정답·해설 구분 | 구현 완료 | 링크 붙여넣기 시 종류 선택(주소로 짐작), 시험지에 정답·해설 링크 연결 | e2e | — |
 | 원문 앱 안에서 열기 / 막히면 새 탭 | 구현 완료 | PDF는 CORS `*` → 앱이 받아 pdf.js로 표시. 실패 시 새 탭·검색 페이지 버튼 | e2e (실제 PDF, 404 링크) | iPad Safari에서 확인 |
 | 검색 페이지 앱 안 표시(iframe) | 불가 | CSP `frame-ancestors`가 ebs·ebsi 도메인만 허용 → 새 탭 | 응답 헤더 | — |

@@ -38,6 +38,22 @@
 | `src/db/types.ts`, `src/take/session.ts` (+test), `src/take/OmrPanel.tsx`, `src/routes/Take.tsx`, `src/pdf/PdfInkViewer.tsx` | 문항 표시(다시 보기/헷갈림) 이벤트·복원, 문항 번호 탭 → 그 문항으로 이동 |
 | `src/routes/Report.tsx` | 표시한 문항 목록, 표에 표시 열 |
 
+## 빠른 가져오기 ✅ (iPad 확인 대기)
+
+"시험지 불러오기가 너무 귀찮다" → 링크 하나씩 붙여넣기·등록 확인 단계를 없앤다.
+
+| 파일 | 변경 |
+|---|---|
+| `src/features/ebsi/bookmarklet.ts` | 북마크 [기출타임으로 보내기]: 로그인한 EBSi 화면의 다운로드 버튼에서 원문 주소·글자를 모아 복사(또는 같은 브라우저면 앱으로 바로 열기). 로그인이 아니면 멈춤 |
+| `src/features/ebsi/catalog.ts` (+test) | 붙여넣은 내용(북마크 JSON·주소 여러 줄·`fncDownFile` 경로)에서 파일 추출, 과목·자료 종류·회차로 묶기 |
+| `src/features/ebsi/answers.ts` (+test) | 정답·해설 PDF 앞 2쪽의 정답표 읽기 (1~N번이 다 읽혀야 넣음) |
+| `src/features/ebsi/importer.ts`, `ImportPanel.tsx`, `EbsiPage.tsx` | 체크 목록 → 차례로 받기·인식·정답·저장, 줄마다 결과(빠진 번호·정답 수·배점 합)와 [응시]·[상세]·[영역 확인]. 이미 가져온 것은 건너뜀 |
+| `src/routes/ExamDetail.tsx` | [정답·해설 PDF에서 정답 읽기] |
+| `src/routes/Settings.tsx` | 고3·수능(~2027) 국어·수학 선택과목 기억 |
+| `src/engine/detectRegions.ts` (+가린 픽스처 3개) | 머리말 바로 아래 문항 번호 누락 수정 (2025 10월 고1 통합사회 16→25, 한국사 14→20) |
+| `src/config/subjects.ts` (+test), `src/db/types.ts` | 2015 개정 고1 통합사회·과학 20문항 판(`Exam.questionCount`), `examSubject()` |
+| `src/pwa/update.ts` | 첫 설치 때 자동 새로고침 안 함 |
+
 ## Phase 3 — 탐구·한국사 N제 (내 문항은행)
 
 - 새 테이블 `items`(문항 이미지 영역 = 원본 시험지 id + 페이지 + 사각형, 원본 번호, 과목, 단원 태그(여러 개), 정답, 해설 링크/메모, 검수 상태). 원본 시험지·응시 기록은 건드리지 않음.
@@ -54,5 +70,6 @@
 ## 확인 필요
 
 - EBSi 이용약관(sso.ebs.co.kr) 확인.
-- 한국사 문항 수·배점·시간(20문항·2·3점·30분으로 둠)과 통합과학 배점은 실제 문제지로 아직 확인하지 않음.
+- 한국사 20문항·2·3점(합 50)과 통합과학 25문항·1.5·2·2.5점은 2023~2025 고1 학평 문제지로 확인. 시간 30분은 미확인.
+- 북마크는 EBSi 사전준비(응시하기) 화면 구조로만 확인. 기출문제 검색 결과 화면에서는 iPad에서 확인 필요.
 - N제 단원표: 2022 개정 통합사회1·2, 통합과학1·2 대단원. 한국사는 전범위(사용자 결정). 단원명은 Phase 3에서 넣고 사용자 확인.

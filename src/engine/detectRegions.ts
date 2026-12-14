@@ -65,9 +65,10 @@ function headerBottom(items: TextItem[]): number {
   let b = HEADER_FRAC;
   for (const it of items) {
     if (it.y >= 0.25 || !isTitle(it)) continue;
-    b = Math.max(b, it.y + it.h * 1.2);
+    b = Math.max(b, it.y + it.h);
   }
-  return b + 0.004;
+  // 제목 글자 상자 바로 아래에 붙은 첫 문항 번호(고1 학평 둘째 쪽부터)를 잘라 먹지 않도록 여유를 작게 둔다.
+  return b + 0.003;
 }
 
 function footerTop(items: TextItem[]): number {

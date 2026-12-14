@@ -1,55 +1,49 @@
-// EBSi 기출 찾기 (docs/spec-ext, Phase 1). 자동 목록 조회는 하지 않는다 — 이유는 ebsi.ts 머리말.
+// EBSi 기출 찾기 (docs/spec-ext, Phase 1 + 빠른 가져오기). 자동 목록 조회는 하지 않는다 — 이유는 ebsi.ts 머리말.
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Exam } from '../../db/types';
 import { LEVELS, levelLabel, type Level } from '../../config/subjects';
 import { showError } from '../../ui/errors';
-import { DOC_TYPE_LABEL, ebsiSearchUrl, isEbsiPdfUrl, lastLevel, parseEbsiPdfUrl, rememberLevel, type DocType } from './ebsi';
+import { ebsiSearchUrl, lastLevel, rememberLevel } from './ebsi';
+import { ImportPanel } from './ImportPanel';
+import { bookmarkletUrl } from './bookmarklet';
+
+const APP_URL = new URL(import.meta.env.BASE_URL, location.origin).href;
+
+/** 북마크의 [이 브라우저에서 기출타임 열기]가 보낸 목록 (#import=…) */
+function takeHashImport(): string | undefined {
+  const h = location.hash;
+  if (!h.startsWith('#import=')) return undefined;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    return '기출타임 ' + decodeURIComponent(h.slice('#import='.length));
+  } catch {
+    return undefined;
+  }
+}
 
 export default function EbsiPage() {
-  const nav = useNavigate();
   const [level, setLevel] = useState<Level>(lastLevel);
-  const [url, setUrl] = useState('');
-  const [docType, setDocType] = useState<DocType>('question');
   const [exams, setExams] = useState<Exam[]>([]);
-  const [target, setTarget] = useState('');
-  const [msg, setMsg] = useState('');
+  const [initial] = useState(takeHashImport);
+  const [copied, setCopied] = useState('');
 
   useEffect(() => {
     db.exams.orderBy('createdAt').reverse().toArray().then(setExams, showError);
   }, []);
 
-  const valid = isEbsiPdfUrl(url);
-  const info = valid ? parseEbsiPdfUrl(url) : {};
   const fromEbsi = exams.filter((e) => e.source?.provider === 'EBSI');
+  const code = bookmarkletUrl(APP_URL);
 
-  const onUrl = (v: string) => {
-    setUrl(v);
-    setMsg('');
-    const g = parseEbsiPdfUrl(v);
-    if (g.docType) setDocType(g.docType);
-  };
-
-  const paste = async () => {
+  const copyCode = async () => {
     try {
-      onUrl((await navigator.clipboard.readText()).trim());
+      await navigator.clipboard.writeText(code);
+      setCopied('복사했습니다.');
     } catch {
-      setMsg('붙여넣기 권한이 없습니다. 입력칸을 길게 눌러 붙여넣으세요.');
+      setCopied('복사하지 못했습니다. 아래 칸을 길게 눌러 전체 선택 후 복사하세요.');
     }
   };
-
-  const link = async () => {
-    const ex = exams.find((e) => e.id === target);
-    if (!ex || docType === 'question') return;
-    const key = docType === 'answer' ? 'answerUrl' : 'commentaryUrl';
-    const source = { provider: ex.source?.provider ?? 'USER_IMPORT', ...ex.source, [key]: url.trim() } as Exam['source'];
-    await db.exams.update(ex.id, { source });
-    setExams(exams.map((e) => (e.id === ex.id ? { ...e, source } : e)));
-    setMsg(`'${ex.title}'에 ${DOC_TYPE_LABEL[docType]} 링크를 연결했습니다.`);
-  };
-
-  const viewHref = `/view?src=${encodeURIComponent(url.trim())}`;
 
   return (
     <div className="dark-page">
@@ -73,66 +67,33 @@ export default function EbsiPage() {
           </a>
         </p>
         <p className="muted small">
-          연도·월·과목·자료 종류(문제지/정답/해설)는 EBSi 화면에서 고릅니다. EBSi는 다른 앱이 검색 목록을 가져가거나 화면을 앱 안에
-          넣는 것을 허용하지 않아, 공식 검색 페이지를 새 탭으로 엽니다.
+          연도·월·과목은 EBSi 화면에서 고릅니다. 검색 결과가 나오면 <b>[기출타임으로 보내기] 북마크</b>를 누르세요(아래 ③에서 한 번만 설치).
+          EBSi는 다른 앱이 목록을 가져가거나 화면을 앱 안에 넣는 것을 허용하지 않아 새 탭으로 엽니다.
         </p>
       </section>
 
       <section className="settings-section">
-        <h2>② 원문 PDF 링크 붙여넣기</h2>
-        <p className="muted small">
-          EBSi에서 문제지·정답·해설 PDF를 연 다음, 주소를 복사(공유 → 복사)해서 여기에 붙여넣으세요. 파일을 내려받아 다시 올릴 필요가
-          없습니다.
-        </p>
-        <div className="url-row">
-          <input
-            className="text-input"
-            inputMode="url"
-            autoCapitalize="off"
-            autoCorrect="off"
-            placeholder="https://wdown.ebsi.co.kr/….pdf"
-            value={url}
-            onChange={(e) => onUrl(e.target.value)}
-          />
-          <button className="big-btn ghost" onClick={paste}>붙여넣기</button>
-        </div>
-        {url && !valid && <p className="warn small">EBSi 원문 PDF 주소(https://wdown.ebsi.co.kr/…​.pdf)만 열 수 있습니다.</p>}
-        {valid && (
-          <>
-            <p className="muted small">
-              주소에서 읽은 정보: {info.date ?? '시행일 모름'} · {info.level ? levelLabel(info.level) : '학년 모름'}
-              {info.docType ? ` · ${DOC_TYPE_LABEL[info.docType]}로 보임` : ''} (짐작이므로 아래에서 고칠 수 있음)
-            </p>
-            <div className="seg">
-              {(Object.keys(DOC_TYPE_LABEL) as DocType[]).map((d) => (
-                <button key={d} className={docType === d ? 'active' : ''} onClick={() => setDocType(d)}>
-                  {DOC_TYPE_LABEL[d]}
-                </button>
-              ))}
-            </div>
-            <nav className="home-actions">
-              {docType === 'question' && (
-                <button className="big-btn" onClick={() => nav(`/exams/new?src=${encodeURIComponent(url.trim())}`)}>
-                  시험지로 등록하고 풀기
-                </button>
-              )}
-              <Link className={docType === 'question' ? 'big-btn ghost' : 'big-btn'} to={viewHref}>앱에서 보기</Link>
-              <a className="big-btn ghost" href={url.trim()} target="_blank" rel="noopener noreferrer">새 탭에서 열기 ↗</a>
-            </nav>
-            {docType !== 'question' && (
-              <div className="url-row">
-                <select className="text-input" value={target} onChange={(e) => setTarget(e.target.value)}>
-                  <option value="">{DOC_TYPE_LABEL[docType]}을(를) 연결할 시험지 선택…</option>
-                  {exams.map((e) => (
-                    <option key={e.id} value={e.id}>{levelLabel(e.level)} · {e.title}</option>
-                  ))}
-                </select>
-                <button className="big-btn ghost" disabled={!target} onClick={() => link().catch(showError)}>연결</button>
-              </div>
-            )}
-          </>
-        )}
-        {msg && <p className="ok small">{msg}</p>}
+        <h2>② 가져오기</h2>
+        <p className="muted small">북마크로 복사한 목록이나 PDF 주소(여러 개 가능)를 붙여넣으면 회차·과목별로 정리됩니다. 고르고 한 번에 가져오세요.</p>
+        <ImportPanel initialText={initial} />
+      </section>
+
+      <section className="settings-section">
+        <details className="bm-install">
+          <summary><h2>③ [기출타임으로 보내기] 북마크 설치 (처음 한 번)</h2></summary>
+          <ol className="steps">
+            <li><button className="big-btn" onClick={() => copyCode().catch(showError)}>북마크 코드 복사</button> {copied && <span className="small ok">{copied}</span>}</li>
+            <li>Safari에서 아무 페이지나 연 뒤 <b>공유 → 북마크 추가</b>. 이름은 "기출타임으로 보내기".</li>
+            <li>북마크 목록(책 모양) → <b>편집</b> → 방금 만든 북마크를 눌러 <b>주소를 모두 지우고 붙여넣기</b> → 완료.</li>
+            <li>EBSi에 <b>로그인</b> → 기출문제 검색 → 결과가 보이면 북마크 목록에서 [기출타임으로 보내기]를 누릅니다.</li>
+            <li>뜨는 창에서 <b>[복사하기]</b> → 홈 화면의 기출타임 앱 → 여기 ②의 <b>[붙여넣기]</b>.</li>
+          </ol>
+          <p className="muted small">
+            북마크는 지금 보고 있는 EBSi 화면의 PDF 링크만 모읍니다(EBSi에 따로 요청하지 않음). 로그인하지 않은 화면에서는 동작하지 않습니다.
+            홈 화면 앱과 Safari는 저장 공간이 따로라서, 홈 화면 앱을 쓴다면 [복사하기]를 쓰세요.
+          </p>
+          <textarea className="text-input code-box" readOnly rows={3} value={code} onFocus={(e) => e.currentTarget.select()} />
+        </details>
       </section>
 
       <section className="settings-section">
@@ -148,8 +109,9 @@ export default function EbsiPage() {
                     <strong>{e.title}</strong>
                     <span className="muted small">
                       {levelLabel(e.level)}
-                      {e.source?.answerUrl ? ' · 정답 링크' : ''}
+                      {Object.keys(e.answerKey ?? {}).length ? ' · 정답 있음' : ''}
                       {e.source?.commentaryUrl ? ' · 해설 링크' : ''}
+                      {e.detection.missing.length ? ` · 빠진 번호 ${e.detection.missing.length}개` : ''}
                     </span>
                   </span>
                 </Link>

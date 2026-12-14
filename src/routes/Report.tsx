@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { db, getReferenceTimes } from '../db/db';
 import type { Exam, ReferenceTimes, Session } from '../db/types';
-import { levelLabel, subjectFor } from '../config/subjects';
+import { examSubject, levelLabel } from '../config/subjects';
 import { analyze, toCache, validCache, type AnalysisCache } from '../engine/analyze';
 import { weightedAverage, type QuestionStat } from '../engine/metrics';
 import { useExamPdf } from '../register/useExam';
@@ -97,7 +97,7 @@ export default function Report() {
   if (exam === null) return <div className="dark-page">시험지가 삭제된 기록입니다. <Link to="/records" className="bar-btn">기록</Link></div>;
   if (!session || !exam || !result) return <div className="dark-page muted">분석 중…</div>;
 
-  const subject = subjectFor(exam.subject, exam.format)!;
+  const subject = examSubject(exam)!;
   const { metrics: m, timeline: tl } = result;
   const sum = m.summary;
   const qs = m.questions;

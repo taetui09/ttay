@@ -22,6 +22,12 @@ export interface AreaDef {
   to: number;
 }
 
+export interface EditionDef {
+  questionCount: number;
+  pointValues: Points[];
+  label: string;
+}
+
 export interface SubjectDef {
   id: string;
   label: string;
@@ -33,6 +39,10 @@ export interface SubjectDef {
   defaultPoints: Points;
   /** 이 과목에 나오는 배점 (정답·배점 편집에서 돌아가며 고름) */
   pointValues: Points[];
+  /** 만점 (배점 합 확인용) */
+  fullScore: number;
+  /** 문항 수·배점이 다른 판 (2015 개정 고1 통합사회·통합과학: 20문항, 2·3점). 인식 결과로 알아본다. */
+  editions?: EditionDef[];
   /** 첫 페이지에서 과목을 알아볼 글자 (공백 없이). 없으면 "<과목>영역" */
   keywords?: string[];
   /** 문항 번호 → 유형 */
@@ -63,6 +73,7 @@ export const subjects = {
     period: 1,
     defaultPoints: 2,
     pointValues: [2, 3, 4],
+    fullScore: 100,
     questionType: () => 'choice',
     hasPassageSets: true,
     electiveRange: { from: 35, to: 45 },
@@ -96,6 +107,7 @@ export const subjects = {
     period: 2,
     defaultPoints: 3,
     pointValues: [2, 3, 4],
+    fullScore: 100,
     // 공통 1~15 객관식, 16~22 단답형, 선택 23~28 객관식, 29~30 단답형
     questionType: (no) => ((no >= 16 && no <= 22) || no >= 29 ? 'short' : 'choice'),
     hasPassageSets: false,
@@ -123,6 +135,7 @@ export const subjects = {
     period: 4,
     defaultPoints: 2,
     pointValues: [2, 3],
+    fullScore: 50,
     keywords: ['한국사영역'],
     questionType: () => 'choice',
     hasPassageSets: false,
@@ -143,6 +156,9 @@ function inquiry(id: string, label: string, keywords: string[]): SubjectDef {
     period: 4,
     defaultPoints: 2,
     pointValues: [1.5, 2, 2.5],
+    fullScore: 50,
+    // 2025학년도 이전 고1 학평(2015 개정)은 20문항, [2점][3점]. 2023·2024 10월·12월 문제지로 확인.
+    editions: [{ questionCount: 20, pointValues: [2, 3], label: '2015 개정' }],
     keywords,
     questionType: () => 'choice',
     hasPassageSets: false,
@@ -171,6 +187,35 @@ export function subjectFor(id: string, format: ExamFormat = 'elective'): Subject
   const s = getSubject(id);
   if (!s || format === 'elective') return s;
   return { ...s, electiveRange: null, electives: [], questionType: s.common.questionType, areas: s.common.areas ?? s.areas };
+}
+
+/** 문항 수를 바꾼 과목 설정. 그 문항 수의 판이 있으면 배점도 그 판을 따른다. */
+export function withQuestionCount(s: SubjectDef, n: number): SubjectDef {
+  if (n === s.questionCount) return s;
+  const ed = s.editions?.find((e) => e.questionCount === n);
+  return { ...s, questionCount: n, pointValues: ed?.pointValues ?? s.pointValues, defaultPoints: ed?.pointValues[0] ?? s.defaultPoints };
+}
+
+/** 시험지 하나의 과목 설정: 형식, 그리고 시험지에 저장한 문항 수(다른 판)를 반영한다. */
+export function examSubject(e: { subject: string; format?: ExamFormat; questionCount?: number }): SubjectDef | undefined {
+  const s = subjectFor(e.subject, e.format);
+  return s && e.questionCount ? withQuestionCount(s, e.questionCount) : s;
+}
+
+/**
+ * 인식 결과가 다른 판의 완전한 시험지인가: 1~n번이 빠짐없이 n개, 배점이 모두 그 판의 값이고 합이 만점.
+ * 맞으면 그 판의 문항 수. 기본 판으로 완전하거나 판단할 수 없으면 undefined.
+ */
+export function detectEdition(s: SubjectDef, questions: { no: number; points: number }[]): number | undefined {
+  for (const ed of s.editions ?? []) {
+    if (questions.length !== ed.questionCount) continue;
+    const nos = new Set(questions.map((q) => q.no));
+    let all = nos.size === ed.questionCount;
+    for (let n = 1; all && n <= ed.questionCount; n++) all = nos.has(n);
+    const sum = questions.reduce((a, q) => a + q.points, 0);
+    if (all && Math.abs(sum - s.fullScore) < 1e-6 && questions.every((q) => ed.pointValues.includes(q.points))) return ed.questionCount;
+  }
+  return undefined;
 }
 
 export const levelLabel = (l: Level | undefined) => `고${l ?? 3}`;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db, newId, requestPersistentStorage } from '../db/db';
 import type { Exam, PassageSet, Question } from '../db/types';
-import { enabledSubjects, FORMAT_LABEL, hasFormat, LEVELS, subjectFor, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
+import { detectEdition, enabledSubjects, FORMAT_LABEL, hasFormat, LEVELS, subjectFor, withQuestionCount, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
 import { electivesInPdf, preparePdf, progressLabel, runDetection, type PreparedPdf, type Progress } from '../register/prepare';
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
@@ -59,7 +59,10 @@ export default function Register() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcUrl]);
 
-  const subject = subjectId ? subjectFor(subjectId, format) : undefined;
+  const baseSubject = subjectId ? subjectFor(subjectId, format) : undefined;
+  // 인식 결과가 2015 개정 고1 통합사회·과학(20문항)처럼 다른 판이면 그 문항 수·배점으로 본다.
+  const edition = baseSubject ? detectEdition(baseSubject, questions) : undefined;
+  const subject = baseSubject && edition ? withQuestionCount(baseSubject, edition) : baseSubject;
   const found = prep && subject ? electivesInPdf(prep, subject) : [];
   // 텍스트로 선택과목을 찾았으면 그중에서 고르게 하고, 스캔 PDF면 '없음'도 허용
   const electiveOptions = subject ? subject.electives.filter((e) => !prep?.hasText || found.includes(e.id)) : [];
@@ -91,7 +94,7 @@ export default function Register() {
     setStep('detecting');
     setError('');
     try {
-      const { result, method } = await runDetection(prep, subject, elective || undefined, setProgress);
+      const { result, method } = await runDetection(prep, baseSubject ?? subject, elective || undefined, setProgress);
       setMethod(method);
       setPages(result.pages);
       setQuestions(result.questions);
@@ -130,6 +133,7 @@ export default function Register() {
         elective: elective || undefined,
         level,
         format,
+        questionCount: edition,
         createdAt: Date.now(),
         pdf: new Blob([await prep.file.arrayBuffer()], { type: 'application/pdf' }),
         pageCount: prep.pageSizes.length,

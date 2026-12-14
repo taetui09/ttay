@@ -26,8 +26,10 @@ export function setupUpdates() {
     },
   });
   let reloaded = false;
+  // 처음 설치될 때도 controllerchange가 온다. 그때는 이미 최신이므로 새로고침하지 않는다 (입력 중인 내용 보호).
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloaded) return;
+    if (reloaded || !hadController) return;
     reloaded = true;
     location.reload();
   });

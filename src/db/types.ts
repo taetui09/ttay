@@ -48,6 +48,8 @@ export interface Exam {
   level?: Level;
   /** 형식. 없으면 선택과목형 (예전 기록) */
   format?: ExamFormat;
+  /** 이 시험지의 문항 수. 없으면 과목 기본값 (2015 개정 고1 통합사회·통합과학은 20). docs/DECISIONS.md */
+  questionCount?: number;
   /** 등급컷 (사용자가 입력). 1~8등급 각각의 원점수 하한과 그 점수의 표준점수·백분위 */
   gradeCuts?: GradeCut[];
   /** 자료 출처 (EBSi 원문 링크 등). 없으면 직접 가져온 PDF */

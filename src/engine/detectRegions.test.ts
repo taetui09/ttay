@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { detectRegions, longestIncreasing } from './detectRegions';
-import { subjects } from '../config/subjects';
+import { detectEdition, subjects } from '../config/subjects';
 import type { PageText, TextItem } from './text';
 import math from './__fixtures__/math-2026-09.json';
 import korean from './__fixtures__/korean-2026-09.json';
 import mathOcr from './__fixtures__/math-2026-09-ocr.json';
 import social from './__fixtures__/social-g1-2026-06.json';
+import social25 from './__fixtures__/social-g1-2025-10.json';
+import history25 from './__fixtures__/history-g1-2025-10.json';
+import science24 from './__fixtures__/science-g1-2024-10.json';
 
 // 실제 2026학년도 9월 모의평가 PDF에서 뽑은 텍스트 항목 (본문은 ■로 가림)
 const mathPages = math.pages as PageText[];
@@ -194,5 +197,31 @@ describe('detectRegions: 2026 6월 고1 통합사회', () => {
     expect(nos(r)).toEqual(range(1, 25));
     expect(totalPoints(r)).toBe(50);
     expect(new Set(r.questions.map((q) => q.points))).toEqual(new Set([1.5, 2, 2.5]));
+  });
+});
+
+// 둘째 쪽부터 문항 번호가 머리말 제목 바로 아래(쪽 번호 상자와 거의 맞닿게) 붙어 있는 시험지
+describe('detectRegions: 2025 10월 고1 학평 (머리말에 붙은 문항 번호)', () => {
+  it('통합사회 1~25번, 합 50점', () => {
+    const r = detectRegions(social25.pages as PageText[], { subject: subjects.social });
+    expect(r.missing).toEqual([]);
+    expect(nos(r)).toEqual(range(1, 25));
+    expect(totalPoints(r)).toBe(50);
+  });
+  it('한국사 1~20번, 2·3점 합 50점', () => {
+    const r = detectRegions(history25.pages as PageText[], { subject: subjects.history });
+    expect(r.missing).toEqual([]);
+    expect(nos(r)).toEqual(range(1, 20));
+    expect(totalPoints(r)).toBe(50);
+    expect(new Set(r.questions.map((q) => q.points))).toEqual(new Set([2, 3]));
+  });
+});
+
+describe('detectRegions: 2024 10월 고1 통합과학 (2015 개정, 20문항)', () => {
+  it('1~20번, 2·3점 합 50점 → 20문항 판으로 알아본다', () => {
+    const r = detectRegions(science24.pages as PageText[], { subject: subjects.science });
+    expect(nos(r)).toEqual(range(1, 20));
+    expect(totalPoints(r)).toBe(50);
+    expect(detectEdition(subjects.science, r.questions)).toBe(20);
   });
 });

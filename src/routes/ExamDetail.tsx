@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
-import { FORMAT_LABEL, hasFormat, LEVELS, levelLabel, subjectFor, type AreaDef } from '../config/subjects';
+import { examSubject, FORMAT_LABEL, hasFormat, LEVELS, levelLabel, type AreaDef } from '../config/subjects';
 import { GradeCutEditor } from '../components/GradeCutEditor';
 import { fmt } from '../report/charts';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { showError } from '../ui/errors';
-import { isEbsiPdfUrl } from '../features/ebsi/ebsi';
+import { fetchErrorText, isEbsiPdfUrl } from '../features/ebsi/ebsi';
+import { describeFile, type EbsiFile } from '../features/ebsi/catalog';
+import { attachExtras } from '../features/ebsi/importer';
 
 export default function ExamDetail() {
   const { id } = useParams();
@@ -22,7 +24,7 @@ export default function ExamDetail() {
     if (!id) return;
     db.exams.get(id).then((e) => {
       setExam(e ?? null);
-      if (e) setAreas(e.areas ?? subjectFor(e.subject, e.format)?.areas ?? null);
+      if (e) setAreas(e.areas ?? examSubject(e)?.areas ?? null);
     }, showError);
     loadSummaries().then((all) => setSums(all.filter((x) => x.session.examId === id)), showError);
   }, [id]);
@@ -38,7 +40,7 @@ export default function ExamDetail() {
       </div>
     );
 
-  const subject = subjectFor(exam.subject, exam.format)!;
+  const subject = examSubject(exam)!;
   const elective = subject.electives.find((e) => e.id === exam.elective)?.label;
   const answered = Object.keys(exam.answerKey ?? {}).length;
   const total = exam.questions.reduce((a, q) => a + q.points, 0);
@@ -60,7 +62,9 @@ export default function ExamDetail() {
       </header>
       <dl className="kv">
         <dt>과목</dt>
-        <dd>{levelLabel(exam.level)} {subject.label}{hasFormat(exam.subject) ? ` · ${FORMAT_LABEL[exam.format ?? 'elective']}` : ''}{elective && ` · ${elective}`} · {exam.timeLimitMin}분</dd>
+        <dd>{levelLabel(exam.level)} {subject.label}{hasFormat(exam.subject) ? ` · ${FORMAT_LABEL[exam.format ?? 'elective']}` : ''}{elective && ` · ${elective}`} · {exam.timeLimitMin}분
+          {exam.questionCount && ` · ${subject.editions?.find((e) => e.questionCount === exam.questionCount)?.label ?? ''} ${exam.questionCount}문항`}
+        </dd>
         <dt>문항 인식</dt>
         <dd>
           {subject.questionCount - exam.detection.missing.length}/{subject.questionCount}
@@ -86,7 +90,7 @@ export default function ExamDetail() {
         <button className="big-btn ghost danger" onClick={remove}>삭제</button>
       </nav>
 
-      <SourceSection exam={exam} onChange={(source) => setExam({ ...exam, source })} />
+      <SourceSection exam={exam} onChange={(patch) => setExam({ ...exam, ...patch })} />
 
       <section className="settings-section">
         <h2>학년</h2>
@@ -196,7 +200,7 @@ const SRC_ROWS = [
 ] as const;
 
 /** 출처: EBSi 원문 링크 (문제지·정답·해설). 앱에서 보기 / 새 탭 */
-function SourceSection({ exam, onChange }: { exam: Exam; onChange: (s: NonNullable<Exam['source']>) => void }) {
+function SourceSection({ exam, onChange }: { exam: Exam; onChange: (patch: Partial<Exam>) => void }) {
   const src = exam.source;
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
@@ -205,7 +209,7 @@ function SourceSection({ exam, onChange }: { exam: Exam; onChange: (s: NonNullab
     if (v && !isEbsiPdfUrl(v)) return setMsg('EBSi 원문 PDF 주소(https://wdown.ebsi.co.kr/….pdf)만 넣을 수 있습니다.');
     const next = { provider: src?.provider ?? 'USER_IMPORT', ...src, [key]: v || undefined } as NonNullable<Exam['source']>;
     await db.exams.update(exam.id, { source: next });
-    onChange(next);
+    onChange({ source: next });
     setEdit({ ...edit, [key]: '' });
     setMsg('저장했습니다.');
   };
@@ -251,6 +255,28 @@ function SourceSection({ exam, onChange }: { exam: Exam; onChange: (s: NonNullab
           );
         })}
       </dl>
+      {(src?.answerUrl || src?.commentaryUrl) && !Object.keys(exam.answerKey ?? {}).length && (
+        <button
+          className="big-btn ghost"
+          onClick={async () => {
+            const files = [
+              src.answerUrl && describeFile(src.answerUrl),
+              src.commentaryUrl && describeFile(src.commentaryUrl),
+            ].filter((f): f is EbsiFile => !!f);
+            setMsg('정답표 읽는 중…');
+            try {
+              const r = await attachExtras(exam, files, setMsg);
+              const fresh = await db.exams.get(exam.id);
+              if (fresh) onChange({ answerKey: fresh.answerKey, source: fresh.source });
+              setMsg(r.answers ? `정답 ${r.answers}개를 읽었습니다. [정답·배점 편집]에서 확인하세요.` : '정답표를 찾지 못했습니다. 정답을 직접 입력해 주세요.');
+            } catch (e) {
+              setMsg(fetchErrorText(e));
+            }
+          }}
+        >
+          정답·해설 PDF에서 정답 읽기
+        </button>
+      )}
       {msg && <p className="small">{msg}</p>}
     </section>
   );
