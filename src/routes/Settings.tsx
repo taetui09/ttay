@@ -1,4 +1,5 @@
 // 설정 (SPEC 3-5): 기준 시간 편집, JSON 내보내기·가져오기, 데이터 전체 삭제, 저장소 상태
+import { forceRefresh } from '../pwa/update';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db, defaultReferenceTimes, getReferenceTimes, requestPersistentStorage } from '../db/db';
@@ -154,6 +155,10 @@ export default function Settings() {
             <dd>{__APP_VERSION__}</dd>
           </dl>
         )}
+        <p className="muted">새 버전이 안 보이면 눌러 주세요. 시험지와 기록은 지워지지 않습니다.</p>
+        <button className="big-btn ghost" onClick={() => void forceRefresh()}>
+          최신 버전으로 새로고침
+        </button>
       </section>
 
       <section className="settings-section">
