@@ -1,0 +1,397 @@
+// PDF 본문 + Pencil 전용 필기. SPEC 3-3 "레이아웃", "입력 규칙", 6장 "성능".
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PageSize, PDFDocumentProxy } from './pdf';
+import { PageView } from './PageView';
+import type { InkController } from '../ink/InkController';
+import { drawStroke, HIGHLIGHT_COLOR, strokeRadiusPx } from '../ink/render';
+import { farEnough, hitTestStrokes } from '../ink/geometry';
+import type { InkPoint, InkTool } from '../ink/types';
+
+export type ToolChoice =
+  | { kind: 'pen'; color: string }
+  | { kind: 'highlighter' }
+  | { kind: 'eraser' };
+
+/** 화면 너비 맞춤 기준 배율 */
+export type ZoomLevel = 1 | 1.25 | 1.5;
+
+export interface InputStats {
+  coalescedSupported: boolean;
+  lastPointerType: string;
+  lastPressure: number;
+  /** 최근 입력→화면 반영 지연(ms) 평균 */
+  avgLatencyMs: number;
+  penStrokes: number;
+  ignoredTouches: number;
+}
+
+interface Props {
+  doc: PDFDocumentProxy;
+  pageSizes: PageSize[];
+  ink: InkController;
+  tool: ToolChoice;
+  zoom: ZoomLevel;
+  onStats?: (s: InputStats) => void;
+}
+
+const PAGE_GAP = 16;
+const SIDE_PAD = 12;
+const ERASER_RADIUS_PX = 10;
+
+interface Drawing {
+  pointerId: number;
+  page: number;
+  rect: DOMRect; // 시작 시점 페이지의 화면 위치 (펜은 스크롤을 막으므로 그리는 동안 고정)
+  tool: InkTool;
+  color: string;
+  points: InkPoint[];
+  lastX: number;
+  lastY: number;
+}
+
+interface Erasing {
+  pointerId: number;
+  group: string;
+  x: number;
+  y: number;
+}
+
+export function PdfInkViewer({ doc, pageSizes, ink, tool, zoom, onStats }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const liveRef = useRef<HTMLCanvasElement>(null);
+  const [containerW, setContainerW] = useState(0);
+  const [renderRange, setRenderRange] = useState<[number, number]>([0, 1]);
+
+  // ---------- 레이아웃 ----------
+  const fitW = Math.max(200, containerW - SIDE_PAD * 2);
+  const layout = useMemo(() => {
+    const w = Math.round(fitW * zoom);
+    let y = PAGE_GAP;
+    const pages = pageSizes.map((s) => {
+      const h = Math.round((w * s.h) / s.w);
+      const top = y;
+      y += h + PAGE_GAP;
+      return { top, w, h };
+    });
+    return { pages, totalH: y, contentW: w + SIDE_PAD * 2 };
+  }, [pageSizes, fitW, zoom]);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current!;
+    const ro = new ResizeObserver(() => setContainerW(el.clientWidth));
+    ro.observe(el);
+    setContainerW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  // ---------- 가상화: 보이는 페이지 ± 1장 ----------
+  const updateRange = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const top = el.scrollTop;
+    const bottom = top + el.clientHeight;
+    const ps = layout.pages;
+    let first = ps.findIndex((p) => p.top + p.h >= top);
+    if (first < 0) first = ps.length - 1;
+    let last = first;
+    while (last + 1 < ps.length && ps[last + 1].top <= bottom) last++;
+    const a = Math.max(0, first - 1);
+    const b = Math.min(ps.length - 1, last + 1);
+    setRenderRange((r) => (r[0] === a && r[1] === b ? r : [a, b]));
+  }, [layout]);
+
+  useEffect(() => {
+    const el = scrollRef.current!;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updateRange);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    updateRange();
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [updateRange]);
+
+  // 확대 배율이 바뀌어도 보던 위치를 유지한다.
+  const anchor = useRef<{ fy: number; fx: number } | null>(null);
+  const prevZoom = useRef(zoom);
+  if (prevZoom.current !== zoom && scrollRef.current) {
+    const el = scrollRef.current;
+    anchor.current = {
+      fy: (el.scrollTop + el.clientHeight / 2) / Math.max(1, el.scrollHeight),
+      fx: (el.scrollLeft + el.clientWidth / 2) / Math.max(1, el.scrollWidth),
+    };
+    prevZoom.current = zoom;
+  }
+  useLayoutEffect(() => {
+    const el = scrollRef.current!;
+    if (anchor.current) {
+      el.scrollTop = anchor.current.fy * el.scrollHeight - el.clientHeight / 2;
+      el.scrollLeft = anchor.current.fx * el.scrollWidth - el.clientWidth / 2;
+      anchor.current = null;
+    }
+    updateRange();
+  }, [layout, updateRange]);
+
+  // ---------- 라이브 캔버스 (그리는 중인 획) ----------
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current!;
+    const c = liveRef.current!;
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      c.width = Math.floor(wrap.clientWidth * dpr);
+      c.height = Math.floor(wrap.clientHeight * dpr);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+    resize();
+    return () => ro.disconnect();
+  }, []);
+
+  // ---------- 입력 처리 ----------
+  // 최신 props를 이벤트 핸들러에서 읽기 위한 ref (핸들러를 매번 다시 달지 않는다)
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
+  const statsCb = useRef(onStats);
+  statsCb.current = onStats;
+
+  useEffect(() => {
+    const scroller = scrollRef.current!;
+    const live = liveRef.current!;
+    const lctx = live.getContext('2d')!;
+    const wrap = wrapRef.current!;
+
+    let drawing: Drawing | null = null;
+    let erasing: Erasing | null = null;
+    let penDown = false;
+    let raf = 0;
+    let pendingTs: number[] = [];
+
+    const stats: InputStats = {
+      coalescedSupported: typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype,
+      lastPointerType: '-',
+      lastPressure: 0,
+      avgLatencyMs: 0,
+      penStrokes: 0,
+      ignoredTouches: 0,
+    };
+    let statsTimer = 0;
+    const pushStats = () => {
+      if (statsTimer) return;
+      statsTimer = window.setTimeout(() => {
+        statsTimer = 0;
+        statsCb.current?.({ ...stats });
+      }, 150);
+    };
+    pushStats();
+
+    const pageAt = (clientX: number, clientY: number): { page: number; rect: DOMRect } | null => {
+      const els = scroller.querySelectorAll<HTMLElement>('[data-page]');
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+          return { page: Number(el.dataset.page), rect: r };
+        }
+      }
+      return null;
+    };
+
+    const paintLive = () => {
+      raf = 0;
+      const now = performance.now();
+      if (pendingTs.length) {
+        // 입력 이벤트 시각 → 실제로 그린 시각
+        const lat = pendingTs.reduce((a, t) => a + (now - t), 0) / pendingTs.length;
+        stats.avgLatencyMs = stats.avgLatencyMs ? stats.avgLatencyMs * 0.9 + lat * 0.1 : lat;
+        pendingTs = [];
+        pushStats();
+      }
+      const dpr = live.width / Math.max(1, wrap.clientWidth);
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, live.width, live.height);
+      const wr = wrap.getBoundingClientRect();
+      lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (drawing) {
+        const r = drawing.rect;
+        drawStroke(lctx, drawing.tool, drawing.color, drawing.points, r.width, r.height, r.left - wr.left, r.top - wr.top, false);
+      } else if (erasing) {
+        lctx.beginPath();
+        lctx.arc(erasing.x - wr.left, erasing.y - wr.top, ERASER_RADIUS_PX, 0, Math.PI * 2);
+        lctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        lctx.lineWidth = 1.5;
+        lctx.stroke();
+      }
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(paintLive);
+    };
+
+    const eraseAt = (clientX: number, clientY: number) => {
+      if (!erasing) return;
+      erasing.x = clientX;
+      erasing.y = clientY;
+      const hit = pageAt(clientX, clientY);
+      if (hit) {
+        const { page, rect } = hit;
+        const ids = hitTestStrokes(
+          ink.strokesOnPage(page),
+          clientX - rect.left,
+          clientY - rect.top,
+          rect.width,
+          rect.height,
+          ERASER_RADIUS_PX,
+          (s) => strokeRadiusPx(s.tool, rect.width),
+        );
+        const group = erasing.group;
+        for (const id of ids) ink.dispatch({ type: 'erase', t: ink.rel(), strokeId: id, group });
+      }
+      schedule();
+    };
+
+    const addPoint = (e: PointerEvent, d: Drawing) => {
+      if (!farEnough(e.clientX, e.clientY, d.lastX, d.lastY)) return;
+      d.lastX = e.clientX;
+      d.lastY = e.clientY;
+      d.points.push([
+        round5((e.clientX - d.rect.left) / d.rect.width),
+        round5((e.clientY - d.rect.top) / d.rect.height),
+        Math.round((e.pressure || 0.5) * 1000) / 1000,
+        ink.rel(e.timeStamp),
+      ]);
+      pendingTs.push(e.timeStamp);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      stats.lastPointerType = e.pointerType;
+      pushStats();
+      if (e.pointerType !== 'pen') return; // 손가락·마우스는 스크롤 전용
+      if (drawing || erasing) return;
+      e.preventDefault();
+      penDown = true;
+      try {
+        scroller.setPointerCapture(e.pointerId);
+      } catch {
+        /* 캡처 실패해도 그리기는 계속 */
+      }
+      const t = toolRef.current;
+      if (t.kind === 'eraser') {
+        erasing = { pointerId: e.pointerId, group: crypto.randomUUID(), x: e.clientX, y: e.clientY };
+        eraseAt(e.clientX, e.clientY);
+        return;
+      }
+      const hit = pageAt(e.clientX, e.clientY);
+      if (!hit) return; // 페이지 사이 여백
+      drawing = {
+        pointerId: e.pointerId,
+        page: hit.page,
+        rect: hit.rect,
+        tool: t.kind === 'highlighter' ? 'highlighter' : 'pen',
+        color: t.kind === 'pen' ? t.color : HIGHLIGHT_COLOR,
+        points: [],
+        lastX: -1e9,
+        lastY: -1e9,
+      };
+      addPoint(e, drawing);
+      schedule();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'pen') return;
+      if (drawing && e.pointerId === drawing.pointerId) {
+        e.preventDefault();
+        stats.lastPressure = e.pressure;
+        const list = stats.coalescedSupported ? e.getCoalescedEvents() : [];
+        if (list.length) for (const ce of list) addPoint(ce, drawing);
+        else addPoint(e, drawing);
+        schedule();
+      } else if (erasing && e.pointerId === erasing.pointerId) {
+        e.preventDefault();
+        eraseAt(e.clientX, e.clientY);
+      }
+      // 그 외(Pencil 호버 등)는 무시
+    };
+
+    const finish = (e: PointerEvent, commit: boolean) => {
+      if (drawing && e.pointerId === drawing.pointerId) {
+        const d = drawing;
+        drawing = null;
+        if (commit && e.type === 'pointerup') addPoint(e, d);
+        if (commit && d.points.length > 0) {
+          ink.dispatch({ type: 'stroke', id: crypto.randomUUID(), page: d.page, tool: d.tool, color: d.color, points: d.points });
+          stats.penStrokes++;
+          pushStats();
+        }
+        schedule(); // 라이브 캔버스 비우기
+      } else if (erasing && e.pointerId === erasing.pointerId) {
+        erasing = null;
+        schedule();
+      }
+      penDown = false;
+    };
+    const onPointerUp = (e: PointerEvent) => finish(e, true);
+    // iOS가 펜 입력을 취소해도 그때까지 그린 획은 살린다.
+    const onPointerCancel = (e: PointerEvent) => finish(e, true);
+
+    // 펜이면 스크롤을 막고, 손가락은 막지 않는다 (SPEC 3-3 입력 규칙).
+    // 펜이 닿아 있는 동안에는 손바닥이 끌려도 스크롤되지 않게 한다.
+    const onTouch = (e: TouchEvent) => {
+      let stylus = false;
+      for (const t of Array.from(e.changedTouches)) if (t.touchType === 'stylus') stylus = true;
+      if (stylus || penDown) {
+        if (e.cancelable) e.preventDefault();
+        if (!stylus) {
+          stats.ignoredTouches++;
+          pushStats();
+        }
+      }
+    };
+
+    scroller.addEventListener('pointerdown', onPointerDown);
+    scroller.addEventListener('pointermove', onPointerMove);
+    scroller.addEventListener('pointerup', onPointerUp);
+    scroller.addEventListener('pointercancel', onPointerCancel);
+    scroller.addEventListener('touchstart', onTouch, { passive: false });
+    scroller.addEventListener('touchmove', onTouch, { passive: false });
+    return () => {
+      scroller.removeEventListener('pointerdown', onPointerDown);
+      scroller.removeEventListener('pointermove', onPointerMove);
+      scroller.removeEventListener('pointerup', onPointerUp);
+      scroller.removeEventListener('pointercancel', onPointerCancel);
+      scroller.removeEventListener('touchstart', onTouch);
+      scroller.removeEventListener('touchmove', onTouch);
+      cancelAnimationFrame(raf);
+      clearTimeout(statsTimer);
+    };
+  }, [ink]);
+
+  const [a, b] = renderRange;
+  return (
+    <div ref={wrapRef} className="viewer">
+      <div ref={scrollRef} className="viewer-scroll">
+        <div className="viewer-content" style={{ height: layout.totalH, width: Math.max(layout.contentW, containerW) }}>
+          {layout.pages.map((p, i) => (
+            <div
+              key={i}
+              data-page={i}
+              className="page"
+              style={{ top: p.top, width: p.w, height: p.h, left: Math.max(SIDE_PAD, (containerW - p.w) / 2) }}
+            >
+              {i >= a && i <= b ? (
+                <PageView doc={doc} index={i} cssW={p.w} cssH={p.h} ink={ink} />
+              ) : (
+                <div className="page-placeholder">{i + 1}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <canvas ref={liveRef} className="live-canvas" />
+    </div>
+  );
+}
+
+const round5 = (v: number) => Math.round(v * 1e5) / 1e5;
