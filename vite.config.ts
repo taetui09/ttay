@@ -3,8 +3,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// GitHub Pages는 https://<user>.github.io/<repo>/ 아래에서 서비스되므로 배포 시 BASE_PATH=/ttay/ 로 빌드한다.
+const base = process.env.BASE_PATH ?? '/';
+const version = (process.env.GITHUB_SHA ?? '').slice(0, 7) || 'dev';
+
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev') },
+  base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({
@@ -19,8 +24,8 @@ export default defineConfig({
         orientation: 'any',
         background_color: '#111318',
         theme_color: '#111318',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,7 +36,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,bcmap,pfb,ttf,wasm,icc}'],
         // pdf.js 워커는 1MB를 넘으므로 프리캐시 한도를 늘린다.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
       },
     }),
   ],

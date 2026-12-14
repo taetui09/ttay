@@ -14,7 +14,7 @@ function Take() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Suspense fallback={<div className="dark-page muted">불러오는 중…</div>}>
         <Routes>
           <Route path="/" element={<Home />} />
