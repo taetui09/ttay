@@ -50,6 +50,19 @@ export interface Exam {
   format?: ExamFormat;
   /** 등급컷 (사용자가 입력). 1~8등급 각각의 원점수 하한과 그 점수의 표준점수·백분위 */
   gradeCuts?: GradeCut[];
+  /** 자료 출처 (EBSi 원문 링크 등). 없으면 직접 가져온 PDF */
+  source?: ExamSource;
+}
+
+/** 시험지 출처. PDF 자체는 기기에만 저장하고, 원문 위치를 함께 남긴다. */
+export interface ExamSource {
+  provider: 'EBSI' | 'USER_IMPORT';
+  /** 문제지 원문 PDF 주소 */
+  questionUrl?: string;
+  answerUrl?: string;
+  commentaryUrl?: string;
+  /** 앱이 원문을 받은 때 */
+  fetchedAt?: number;
 }
 
 export interface GradeCut {

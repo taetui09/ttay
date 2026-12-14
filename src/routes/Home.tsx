@@ -43,14 +43,15 @@ export default function Home() {
         <h1>기출타임 <small className="muted h-sub">기출 시간배분 점검</small></h1>
       </header>
       <nav className="home-actions">
-        <Link to="/exams/new" className="big-btn">+ 시험지 추가</Link>
+        <Link to="/ebsi" className="big-btn">EBSi 기출 찾기</Link>
+        <Link to="/exams/new" className="big-btn ghost">+ 내 PDF 가져오기</Link>
         <Link to="/records" className="big-btn ghost">기록 보기</Link>
         <Link to="/settings" className="big-btn ghost">설정</Link>
       </nav>
 
       <section className="exam-grid">
         {cards === null ? null : cards.length === 0 ? (
-          <p className="muted">등록된 시험지가 없습니다.</p>
+          <p className="muted">등록된 시험지가 없습니다. [EBSi 기출 찾기]에서 시험지 링크로 바로 가져올 수 있습니다.</p>
         ) : (
           cards.map((c) => (
             <Link key={c.id} to={`/exams/${c.id}`} className="exam-card">

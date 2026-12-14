@@ -428,3 +428,5 @@ button { font: inherit; color: inherit; }
 .grade-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; border-radius: 14px; background: #2a2414; border: 1px solid #5a4a1a; margin-bottom: 16px; }
 .stat-card.as-button { text-align: left; cursor: pointer; color: var(--text); font: inherit; }
 .h-sub { font-size: 14px; font-weight: 400; margin-left: 6px; }
+.url-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.url-row .text-input { flex: 1; min-width: 0; }

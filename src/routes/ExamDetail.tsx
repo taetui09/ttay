@@ -8,6 +8,7 @@ import { GradeCutEditor } from '../components/GradeCutEditor';
 import { fmt } from '../report/charts';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { showError } from '../ui/errors';
+import { isEbsiPdfUrl } from '../features/ebsi/ebsi';
 
 export default function ExamDetail() {
   const { id } = useParams();
@@ -84,6 +85,8 @@ export default function ExamDetail() {
         <Link to={`/exams/${exam.id}/regions`} className="big-btn ghost">문항 영역 다시 편집</Link>
         <button className="big-btn ghost danger" onClick={remove}>삭제</button>
       </nav>
+
+      <SourceSection exam={exam} onChange={(source) => setExam({ ...exam, source })} />
 
       <section className="settings-section">
         <h2>학년</h2>
@@ -183,5 +186,72 @@ export default function ExamDetail() {
         </section>
       )}
     </div>
+  );
+}
+
+const SRC_ROWS = [
+  { key: 'questionUrl', label: '문제지' },
+  { key: 'answerUrl', label: '정답' },
+  { key: 'commentaryUrl', label: '해설' },
+] as const;
+
+/** 출처: EBSi 원문 링크 (문제지·정답·해설). 앱에서 보기 / 새 탭 */
+function SourceSection({ exam, onChange }: { exam: Exam; onChange: (s: NonNullable<Exam['source']>) => void }) {
+  const src = exam.source;
+  const [edit, setEdit] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState('');
+  const save = async (key: (typeof SRC_ROWS)[number]['key']) => {
+    const v = (edit[key] ?? '').trim();
+    if (v && !isEbsiPdfUrl(v)) return setMsg('EBSi 원문 PDF 주소(https://wdown.ebsi.co.kr/….pdf)만 넣을 수 있습니다.');
+    const next = { provider: src?.provider ?? 'USER_IMPORT', ...src, [key]: v || undefined } as NonNullable<Exam['source']>;
+    await db.exams.update(exam.id, { source: next });
+    onChange(next);
+    setEdit({ ...edit, [key]: '' });
+    setMsg('저장했습니다.');
+  };
+  return (
+    <section className="settings-section">
+      <h2>출처</h2>
+      <p className="muted small">
+        {src?.provider === 'EBSI'
+          ? `EBSi 원문 링크에서 가져옴${src.fetchedAt ? ` (${new Date(src.fetchedAt).toLocaleDateString('ko-KR')})` : ''}`
+          : '직접 가져온 PDF (개인 학습용)'}
+        {' · '}정답·해설 링크를 붙여 두면 채점 후 바로 열 수 있습니다.
+      </p>
+      <dl className="kv">
+        {SRC_ROWS.map(({ key, label }) => {
+          const url = src?.[key];
+          return (
+            <div key={key} style={{ display: 'contents' }}>
+              <dt>{label}</dt>
+              <dd>
+                {url ? (
+                  <span className="url-row">
+                    <Link className="bar-btn" to={`/view?src=${encodeURIComponent(url)}`}>앱에서 보기</Link>
+                    <a className="bar-btn" href={url} target="_blank" rel="noopener noreferrer">새 탭 ↗</a>
+                    {key !== 'questionUrl' && <button className="bar-btn" onClick={() => save(key).catch(showError)}>링크 지우기</button>}
+                  </span>
+                ) : key === 'questionUrl' ? (
+                  <span className="muted small">없음</span>
+                ) : (
+                  <span className="url-row">
+                    <input
+                      className="text-input"
+                      inputMode="url"
+                      autoCapitalize="off"
+                      placeholder="https://wdown.ebsi.co.kr/….pdf"
+                      value={edit[key] ?? ''}
+                      onChange={(e) => { setEdit({ ...edit, [key]: e.target.value }); setMsg(''); }}
+                    />
+                    <button className="bar-btn" disabled={!edit[key]} onClick={() => save(key).catch(showError)}>저장</button>
+                  </span>
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {msg && <p className="small">{msg}</p>}
+    </section>
   );
 }

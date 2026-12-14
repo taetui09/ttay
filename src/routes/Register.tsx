@@ -1,12 +1,13 @@
 // SPEC 3-2 시험지 등록: PDF 업로드 → 과목·제목·선택과목 → 자동 인식 → 확인 → (선택) 정답·배점 → 저장
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db, newId, requestPersistentStorage } from '../db/db';
 import type { Exam, PassageSet, Question } from '../db/types';
 import { enabledSubjects, FORMAT_LABEL, LEVELS, subjectFor, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
 import { electivesInPdf, preparePdf, progressLabel, runDetection, type PreparedPdf, type Progress } from '../register/prepare';
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
+import { fetchEbsiPdf, fetchErrorText, isEbsiPdfUrl, parseEbsiPdfUrl } from '../features/ebsi/ebsi';
 
 type Step = 'form' | 'detecting' | 'review' | 'answers';
 const NO_ELECTIVE = '';
@@ -29,8 +30,34 @@ export default function Register() {
   const [sets, setSets] = useState<PassageSet[]>([]);
   const [answerKey, setAnswerKey] = useState<Record<number, number>>({});
   const [saving, setSaving] = useState(false);
+  // EBSi 원문 링크로 들어온 경우 (/exams/new?src=…)
+  const [params] = useSearchParams();
+  const srcParam = params.get('src') ?? '';
+  const srcUrl = isEbsiPdfUrl(srcParam) ? srcParam.trim() : '';
+  const [download, setDownload] = useState('');
+  /** 지금 PDF가 EBSi 링크에서 온 것인가 (그 뒤 파일을 직접 고르면 비움) */
+  const [linkUsed, setLinkUsed] = useState('');
 
   useEffect(() => () => void prep?.doc.loadingTask.destroy(), [prep]);
+
+  useEffect(() => {
+    if (!srcUrl) return;
+    const ac = new AbortController();
+    setDownload('EBSi에서 받는 중…');
+    fetchEbsiPdf(srcUrl, (d, t) => setDownload(`EBSi에서 받는 중… ${t ? Math.round((d / t) * 100) + '%' : `${(d / 1048576).toFixed(1)}MB`}`), ac.signal)
+      .then((f) => {
+        setDownload('');
+        setLinkUsed(srcUrl);
+        return pick(f);
+      })
+      .catch((e) => {
+        if ((e as Error).name === 'AbortError') return;
+        setDownload('');
+        setError(fetchErrorText(e));
+      });
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcUrl]);
 
   const subject = subjectId ? subjectFor(subjectId, format) : undefined;
   const found = prep && subject ? electivesInPdf(prep, subject) : [];
@@ -45,8 +72,9 @@ export default function Register() {
       const p = await preparePdf(f, setProgress);
       setPrep(p);
       if (p.guessSubject) setSubjectId(p.guessSubject);
-      setLevel(p.guessLevel ?? 3);
-      setFormat(p.guessFormat ?? (p.guessLevel && p.guessLevel < 3 ? 'common' : 'elective'));
+      const lv = p.guessLevel ?? (srcUrl ? parseEbsiPdfUrl(srcUrl).level : undefined);
+      setLevel(lv ?? 3);
+      setFormat(p.guessFormat ?? (lv && lv < 3 ? 'common' : 'elective'));
       setTitle((t) => t || p.guessTitle || f.name.replace(/\.pdf$/i, ''));
       setElective(null);
     } catch (e) {
@@ -111,6 +139,7 @@ export default function Register() {
         sets,
         answerKey: !skipAnswers && Object.keys(answerKey).length ? answerKey : undefined,
         detection: { method: questions.length === 0 ? 'manual' : method, missing },
+        source: linkUsed ? { provider: 'EBSI', questionUrl: linkUsed, fetchedAt: Date.now() } : { provider: 'USER_IMPORT' },
       };
       await db.exams.add(exam);
       nav(`/exams/${exam.id}`, { replace: true });
@@ -179,10 +208,16 @@ export default function Register() {
       ) : (
         <div className="form">
           <div className="field">
-            <span>① PDF</span>
-            <button className="big-btn ghost" onClick={() => fileRef.current?.click()} disabled={!!progress}>
-              {progress ? progressLabel(progress) : prep ? `✓ ${prep.file.name} (${prep.pageSizes.length}쪽)` : 'PDF 선택'}
+            <span>① PDF{srcUrl && <small className="muted"> · 출처 EBSi 원문 링크</small>}</span>
+            <button className="big-btn ghost" onClick={() => fileRef.current?.click()} disabled={!!progress || !!download}>
+              {download || (progress ? progressLabel(progress) : prep ? `✓ ${prep.file.name} (${prep.pageSizes.length}쪽)` : 'PDF 선택')}
             </button>
+            {!srcUrl && !prep && (
+              <p className="muted small">
+                EBSi 시험지는 내려받지 않고 <Link to="/ebsi">EBSi 기출 찾기</Link>에서 원문 링크로 바로 가져올 수 있습니다. 여기서는 직접 가진
+                PDF(문제집 등, 개인 학습용)를 고릅니다.
+              </p>
+            )}
             <input
               ref={fileRef}
               type="file"
@@ -190,7 +225,10 @@ export default function Register() {
               hidden
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) pick(f);
+                if (f) {
+                  setLinkUsed('');
+                  pick(f);
+                }
                 e.target.value = '';
               }}
             />

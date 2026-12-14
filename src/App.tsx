@@ -12,6 +12,8 @@ const ExamEdit = lazy(() => import('./routes/ExamEdit'));
 const TakeExam = lazy(() => import('./routes/Take'));
 const Report = lazy(() => import('./routes/Report'));
 const Records = lazy(() => import('./routes/Records'));
+const EbsiPage = lazy(() => import('./features/ebsi/EbsiPage'));
+const DocViewer = lazy(() => import('./features/ebsi/DocViewer'));
 
 function Take() {
   const { examId } = useParams();
@@ -35,6 +37,8 @@ export default function App() {
           <Route path="/report/:sessionId" element={<Report />} />
           <Route path="/records" element={<Records />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/ebsi" element={<EbsiPage />} />
+          <Route path="/view" element={<DocViewer />} />
           <Route path="*" element={<Placeholder title="페이지 없음" stage={1} />} />
         </Routes>
       </Suspense>

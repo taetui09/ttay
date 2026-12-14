@@ -137,6 +137,13 @@ export default function Report() {
         </div>
       )}
 
+      {session.endedAt != null && (exam.source?.answerUrl || exam.source?.commentaryUrl) && (
+        <nav className="home-actions">
+          {exam.source.answerUrl && <Link className="big-btn ghost" to={`/view?src=${encodeURIComponent(exam.source.answerUrl)}`}>EBSi 정답 원문</Link>}
+          {exam.source.commentaryUrl && <Link className="big-btn ghost" to={`/view?src=${encodeURIComponent(exam.source.commentaryUrl)}`}>EBSi 해설 원문</Link>}
+        </nav>
+      )}
+
       <section className="cards">
         <Card label="점수" value={sum.score == null ? '–' : `${sum.score}`} sub={sum.score == null ? '정답 미입력' : `/ ${sum.maxScore}점 · ${sum.correct}/${sum.graded} 정답`} />
         {sum.score != null && (grade ? (
