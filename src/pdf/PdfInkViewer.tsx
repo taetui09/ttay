@@ -13,8 +13,11 @@ export type ToolChoice =
   | { kind: 'highlighter'; color: string; size: number }
   | { kind: 'eraser' };
 
-/** 화면 너비 맞춤 기준 배율 */
-export type ZoomLevel = 1 | 1.25 | 1.5;
+/** 화면 너비 맞춤 기준 배율 (두 손가락으로 MIN_ZOOM~MAX_ZOOM) */
+export type ZoomLevel = number;
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 3;
+export const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
 
 export interface InputStats {
   coalescedSupported: boolean;
@@ -36,6 +39,8 @@ interface Props {
   ink?: InkController;
   tool?: ToolChoice;
   zoom: ZoomLevel;
+  /** 있으면 두 손가락 벌리기·오므리기로 배율을 바꾼다 */
+  onZoom?: (z: ZoomLevel) => void;
   onStats?: (s: InputStats) => void;
   /** 페이지 위에 겹쳐 그릴 요소 (문항 박스 등). 좌표는 페이지 CSS px. */
   overlay?: (page: number, w: number, h: number) => ReactNode;
@@ -75,7 +80,7 @@ interface Erasing {
   y: number;
 }
 
-export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay, readOnly, onViewport, children, focus }: Props) {
+export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onZoom, onStats, overlay, readOnly, onViewport, children, focus }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
@@ -166,21 +171,26 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
   }, [updateRange, emitViewport]);
 
   // 확대 배율이 바뀌어도 보던 위치를 유지한다.
-  const anchor = useRef<{ fy: number; fx: number } | null>(null);
+  // 기준점: 두 손가락 가운데(pinchAt, 스크롤 영역 안 좌표) 또는 화면 가운데
+  const anchor = useRef<{ fy: number; fx: number; sx: number; sy: number } | null>(null);
+  const pinchAnchor = useRef<{ fy: number; fx: number; sx: number; sy: number } | null>(null);
   const prevZoom = useRef(zoom);
   if (prevZoom.current !== zoom && scrollRef.current) {
     const el = scrollRef.current;
-    anchor.current = {
+    anchor.current = pinchAnchor.current ?? {
       fy: (el.scrollTop + el.clientHeight / 2) / Math.max(1, el.scrollHeight),
       fx: (el.scrollLeft + el.clientWidth / 2) / Math.max(1, el.scrollWidth),
+      sx: el.clientWidth / 2,
+      sy: el.clientHeight / 2,
     };
+    pinchAnchor.current = null;
     prevZoom.current = zoom;
   }
   useLayoutEffect(() => {
     const el = scrollRef.current!;
     if (anchor.current) {
-      el.scrollTop = anchor.current.fy * el.scrollHeight - el.clientHeight / 2;
-      el.scrollLeft = anchor.current.fx * el.scrollWidth - el.clientWidth / 2;
+      el.scrollTop = anchor.current.fy * el.scrollHeight - anchor.current.sy;
+      el.scrollLeft = anchor.current.fx * el.scrollWidth - anchor.current.sx;
       anchor.current = null;
     }
     updateRange();
@@ -433,6 +443,71 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
       clearTimeout(statsTimer);
     };
   }, [ink, readOnly]);
+
+  // ---------- 두 손가락 확대·축소 ----------
+  // 움직이는 동안은 CSS로만 늘리고, 손을 떼면 그 배율로 다시 그린다 (매 프레임 PDF를 다시 그리지 않음).
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const onZoomRef = useRef(onZoom);
+  onZoomRef.current = onZoom;
+  const zoomable = !!onZoom;
+  useEffect(() => {
+    if (!zoomable) return;
+    const el = scrollRef.current!;
+    const content = el.firstElementChild as HTMLElement;
+    // ox·oy: 시작 때 두 손가락 가운데 아래의 내용 좌표, sx·sy: 시작 때 화면 위치, mx·my: 지금 화면 위치
+    let g: { d0: number; z0: number; ox: number; oy: number; sx: number; sy: number; mx: number; my: number; z: number } | null = null;
+    const fingers = (e: TouchEvent) => Array.from(e.touches).filter((t) => t.touchType !== 'stylus');
+    const geo = (ts: Touch[]) => {
+      const r = el.getBoundingClientRect();
+      return {
+        d: Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY),
+        x: (ts[0].clientX + ts[1].clientX) / 2 - r.left,
+        y: (ts[0].clientY + ts[1].clientY) / 2 - r.top,
+      };
+    };
+    const start = (e: TouchEvent) => {
+      const ts = fingers(e);
+      if (ts.length !== 2 || ts.length !== e.touches.length) return;
+      const m = geo(ts);
+      const z = zoomRef.current;
+      g = { d0: Math.max(10, m.d), z0: z, ox: el.scrollLeft + m.x, oy: el.scrollTop + m.y, sx: m.x, sy: m.y, mx: m.x, my: m.y, z };
+      content.style.transformOrigin = `${g.ox}px ${g.oy}px`;
+      content.style.willChange = 'transform';
+    };
+    const move = (e: TouchEvent) => {
+      if (!g) return;
+      const ts = fingers(e);
+      if (ts.length < 2) return;
+      if (e.cancelable) e.preventDefault();
+      const m = geo(ts);
+      g.z = clampZoom((g.z0 * m.d) / g.d0);
+      g.mx = m.x;
+      g.my = m.y;
+      content.style.transform = `translate(${m.x - g.sx}px, ${m.y - g.sy}px) scale(${g.z / g.z0})`;
+    };
+    const end = (e: TouchEvent) => {
+      if (!g || fingers(e).length >= 2) return;
+      const cur = g;
+      g = null;
+      content.style.transform = '';
+      content.style.transformOrigin = '';
+      content.style.willChange = '';
+      if (cur.z === cur.z0) return;
+      pinchAnchor.current = { fx: cur.ox / Math.max(1, el.scrollWidth), fy: cur.oy / Math.max(1, el.scrollHeight), sx: cur.mx, sy: cur.my };
+      onZoomRef.current?.(cur.z);
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [zoomable]);
 
   const [a, b] = renderRange;
   return (

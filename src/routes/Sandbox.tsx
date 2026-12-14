@@ -62,7 +62,7 @@ export default function Sandbox() {
       </header>
 
       {doc ? (
-        <PdfInkViewer doc={doc} pageSizes={sizes} ink={ink} tool={tool} zoom={zoom} onStats={setStats}>
+        <PdfInkViewer doc={doc} pageSizes={sizes} ink={ink} tool={tool} zoom={zoom} onZoom={setZoom} onStats={setStats}>
           <InkToolbar tool={tool} onTool={setTool} zoom={zoom} onZoom={setZoom} canUndo={canUndo} onUndo={() => ink.undo()} />
         </PdfInkViewer>
       ) : (

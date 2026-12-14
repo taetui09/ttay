@@ -274,7 +274,7 @@ function ExamRunner({ exam, doc, pageSizes, session, resumed }: { exam: Exam; do
         <HoldButton className="end-btn" onHold={() => finish(now())}>종료</HoldButton>
       </header>
       <div className="take-body">
-        <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={exam.pages} ink={ink} tool={tool} zoom={zoom} onViewport={onViewport} focus={jump}>
+        <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={exam.pages} ink={ink} tool={tool} zoom={zoom} onZoom={setZoom} onViewport={onViewport} focus={jump}>
           <InkToolbar tool={tool} onTool={setTool} zoom={zoom} onZoom={setZoom} canUndo={canUndo} onUndo={() => ink.undo()} />
         </PdfInkViewer>
         {omrOpen && <OmrPanel questions={questions} answers={answers} onAnswer={onAnswer} onClose={() => toggleOmr(false)} marks={marks} onMark={onMark} onJump={onJump} />}

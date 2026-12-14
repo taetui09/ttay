@@ -157,6 +157,11 @@ export function InkToolbar({ tool, onTool, zoom, onZoom, canUndo, onUndo }: Prop
             {label}
           </button>
         ))}
+        {!ZOOMS.some((x) => x.z === zoom) && (
+          <span className="tb-btn tb-text active" aria-label={`배율 ${Math.round(zoom * 100)}%`}>
+            {Math.round(zoom * 100)}
+          </span>
+        )}
       </div>
     </div>
   );

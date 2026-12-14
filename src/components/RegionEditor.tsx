@@ -239,7 +239,7 @@ export function RegionEditor({ doc, pageSizes, pages, subject, questions, sets, 
         ))}
       </div>
       {drawFor != null && <div className="draw-hint">{drawFor}번 문항 영역을 펜이나 손가락으로 끌어서 그리세요. (취소: 번호 다시 누르기)</div>}
-      <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={pages} zoom={zoom} overlay={overlay} />
+      <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={pages} zoom={zoom} onZoom={setZoom} overlay={overlay} />
     </div>
   );
 }
