@@ -34,6 +34,8 @@ export interface Exam {
   createdAt: number;
   pdf: Blob;
   pageCount: number;
+  /** 응시 화면에 보여줄 원본 페이지 인덱스 (선택하지 않은 선택과목 페이지 제외). docs/DECISIONS.md */
+  pages: number[];
   timeLimitMin: number;
   questions: Question[];
   sets: PassageSet[];

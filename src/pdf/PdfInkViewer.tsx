@@ -1,5 +1,5 @@
 // PDF 본문 + Pencil 전용 필기. SPEC 3-3 "레이아웃", "입력 규칙", 6장 "성능".
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PageSize, PDFDocumentProxy } from './pdf';
 import { PageView } from './PageView';
 import type { InkController } from '../ink/InkController';
@@ -27,12 +27,20 @@ export interface InputStats {
 
 interface Props {
   doc: PDFDocumentProxy;
+  /** 원본 페이지 인덱스별 크기 */
   pageSizes: PageSize[];
-  ink: InkController;
-  tool: ToolChoice;
+  /** 보여줄 원본 페이지 인덱스 (없으면 전부). 선택하지 않은 선택과목 페이지를 숨길 때 쓴다. */
+  pages?: number[];
+  /** 없으면 필기를 받지 않는다 (예: 문항 영역 확인 화면) */
+  ink?: InkController;
+  tool?: ToolChoice;
   zoom: ZoomLevel;
   onStats?: (s: InputStats) => void;
+  /** 페이지 위에 겹쳐 그릴 요소 (문항 박스 등). 좌표는 페이지 CSS px. */
+  overlay?: (page: number, w: number, h: number) => ReactNode;
 }
+
+const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111' };
 
 const PAGE_GAP = 16;
 const SIDE_PAD = 12;
@@ -56,7 +64,7 @@ interface Erasing {
   y: number;
 }
 
-export function PdfInkViewer({ doc, pageSizes, ink, tool, zoom, onStats }: Props) {
+export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
@@ -68,14 +76,16 @@ export function PdfInkViewer({ doc, pageSizes, ink, tool, zoom, onStats }: Props
   const layout = useMemo(() => {
     const w = Math.round(fitW * zoom);
     let y = PAGE_GAP;
-    const pages = pageSizes.map((s) => {
+    const shown = pages ?? pageSizes.map((_, i) => i);
+    const list = shown.map((index) => {
+      const s = pageSizes[index];
       const h = Math.round((w * s.h) / s.w);
       const top = y;
       y += h + PAGE_GAP;
-      return { top, w, h };
+      return { index, top, w, h };
     });
-    return { pages, totalH: y, contentW: w + SIDE_PAD * 2 };
-  }, [pageSizes, fitW, zoom]);
+    return { pages: list, totalH: y, contentW: w + SIDE_PAD * 2 };
+  }, [pageSizes, pages, fitW, zoom]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current!;
@@ -160,6 +170,7 @@ export function PdfInkViewer({ doc, pageSizes, ink, tool, zoom, onStats }: Props
   statsCb.current = onStats;
 
   useEffect(() => {
+    if (!ink) return;
     const scroller = scrollRef.current!;
     const live = liveRef.current!;
     const lctx = live.getContext('2d')!;
@@ -375,16 +386,17 @@ export function PdfInkViewer({ doc, pageSizes, ink, tool, zoom, onStats }: Props
         <div className="viewer-content" style={{ height: layout.totalH, width: Math.max(layout.contentW, containerW) }}>
           {layout.pages.map((p, i) => (
             <div
-              key={i}
-              data-page={i}
+              key={p.index}
+              data-page={p.index}
               className="page"
               style={{ top: p.top, width: p.w, height: p.h, left: Math.max(SIDE_PAD, (containerW - p.w) / 2) }}
             >
               {i >= a && i <= b ? (
-                <PageView doc={doc} index={i} cssW={p.w} cssH={p.h} ink={ink} />
+                <PageView doc={doc} index={p.index} cssW={p.w} cssH={p.h} ink={ink} />
               ) : (
-                <div className="page-placeholder">{i + 1}</div>
+                <div className="page-placeholder">{p.index + 1}</div>
               )}
+              {overlay?.(p.index, p.w, p.h)}
             </div>
           ))}
         </div>

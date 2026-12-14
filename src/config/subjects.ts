@@ -14,6 +14,8 @@ export interface SubjectDef {
   label: string;
   timeLimitMin: number;
   questionCount: number;
+  /** 수능 교시. 첫 페이지의 "제 N 교시"로 과목을 추정한다. */
+  period: number;
   /** 표시가 없을 때의 기본 배점 (SPEC 3-2-5) */
   defaultPoints: Points;
   /** 문항 번호 → 유형 */
@@ -33,6 +35,7 @@ export const subjects = {
     label: '국어',
     timeLimitMin: 80,
     questionCount: 45,
+    period: 1,
     defaultPoints: 2,
     questionType: () => 'choice',
     hasPassageSets: true,
@@ -48,6 +51,7 @@ export const subjects = {
     label: '수학',
     timeLimitMin: 100,
     questionCount: 30,
+    period: 2,
     defaultPoints: 3,
     // 공통 1~15 객관식, 16~22 단답형, 선택 23~28 객관식, 29~30 단답형
     questionType: (no) => ((no >= 16 && no <= 22) || no >= 29 ? 'short' : 'choice'),

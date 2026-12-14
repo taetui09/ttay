@@ -6,3 +6,4 @@ dev-dist
 .DS_Store
 public/pdfjs
 *.tsbuildinfo
+public/tesseract

@@ -171,3 +171,88 @@ button { font: inherit; color: inherit; }
   font: 12px/1.5 ui-monospace, Menlo, monospace;
   pointer-events: none;
 }
+
+/* ---------- 시험지 등록 ---------- */
+.small { font-size: 14px; }
+.ok { color: #1a9e6e; }
+.warn { color: #e8890c; }
+.dark-page .ok { color: var(--accent); }
+.dark-page .warn { color: #ffb347; }
+.big-btn.danger { color: var(--danger); }
+.form { display: flex; flex-direction: column; gap: 22px; max-width: 640px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field > span { color: var(--muted); font-size: 15px; }
+.text-input, .answer-paste {
+  min-height: 48px; padding: 0 14px; border-radius: 12px; font-size: 17px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+}
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button {
+  min-height: 48px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 16px;
+}
+.seg button small { color: var(--muted); margin-left: 6px; }
+.seg button.active { border-color: var(--accent); background: #173a2f; }
+.progress-box { max-width: 520px; }
+.progress { height: 10px; border-radius: 6px; background: var(--panel); overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.banner { margin: 0; padding: 8px 14px; background: #fff3f3; }
+
+/* 인식 결과 확인 */
+.region-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.region-summary {
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 6px 12px; background: rgba(255, 255, 255, 0.95); border-bottom: 1px solid #d6d6d2;
+}
+.region-summary .missing { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; color: #b55d00; }
+.region-summary .spacer { flex: 1; }
+.chip-btn {
+  min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid #ccc; background: #fff; color: #222; font-size: 15px;
+}
+.chip-btn.active { background: #222; color: #fff; border-color: #222; }
+.draw-hint { flex: none; padding: 6px 12px; background: #fff7d6; color: #6b4e00; font-size: 14px; }
+.region-layer { position: absolute; inset: 0; z-index: 3; }
+.region {
+  position: absolute; box-sizing: border-box; cursor: pointer;
+  border: 2px solid rgba(31, 95, 224, 0.75); background: rgba(31, 95, 224, 0.08); border-radius: 4px;
+}
+.region.set { border-color: rgba(232, 137, 12, 0.8); background: rgba(232, 137, 12, 0.1); border-style: dashed; }
+.region.selected { border-width: 3px; background: rgba(31, 95, 224, 0.16); }
+.region.set.selected { background: rgba(232, 137, 12, 0.2); }
+.region.draft { pointer-events: none; border-style: dashed; }
+.region-label {
+  position: absolute; left: -2px; top: -2px; padding: 1px 7px; border-radius: 4px 0 6px 0;
+  background: rgba(31, 95, 224, 0.9); color: #fff; font: 700 14px/1.4 system-ui, sans-serif;
+}
+.region.set .region-label { background: rgba(232, 137, 12, 0.95); left: auto; right: -2px; border-radius: 0 4px 0 6px; }
+/* 손잡이: 보이는 점은 작게, 터치 영역은 44px. 손가락으로 끌어도 스크롤되지 않게 touch-action: none */
+.region-handle {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 2;
+  touch-action: none; cursor: nwse-resize;
+}
+.region-handle::after {
+  content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; border: 3px solid #1f5fe0; box-sizing: border-box;
+}
+.draw-layer { position: absolute; inset: 0; z-index: 4; touch-action: none; cursor: crosshair; background: rgba(255, 247, 214, 0.25); }
+
+/* 정답·배점 */
+.light-scroll { flex: 1; overflow: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+.answers { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.answers .field > span { color: #555; }
+.answers .answer-paste { background: #fff; color: #111; border-color: #ccc; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+.answers .muted { color: #666; }
+.answer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.answer-cell {
+  display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; gap: 4px;
+  padding: 4px 6px; background: #fff; border: 1px solid #ddd; border-radius: 10px;
+}
+.answer-cell .no { font-weight: 700; text-align: center; }
+.answer-cell .pts, .answer-cell .ans {
+  min-height: 44px; border-radius: 8px; border: 1px solid #ccc; background: #fafafa; cursor: pointer; font-size: 16px; color: #111;
+}
+.answer-cell .pts.p3 { background: #eef4ff; }
+.answer-cell .pts.p4 { background: #ffeede; }
+.answer-cell .ans { font-size: 20px; }
+.answer-cell input.ans { width: 100%; text-align: center; font-size: 17px; padding: 0; }

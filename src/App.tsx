@@ -5,11 +5,15 @@ import Placeholder from './routes/Placeholder';
 import Settings from './routes/Settings';
 
 const Sandbox = lazy(() => import('./routes/Sandbox'));
+const Register = lazy(() => import('./routes/Register'));
+const ExamDetail = lazy(() => import('./routes/ExamDetail'));
+const ExamEdit = lazy(() => import('./routes/ExamEdit'));
+const TakePreview = lazy(() => import('./routes/TakePreview'));
 
 function Take() {
   const { examId } = useParams();
   if (examId === 'sandbox') return <Sandbox />;
-  return <Placeholder title="응시" stage={4} />;
+  return <TakePreview />;
 }
 
 export default function App() {
@@ -18,7 +22,10 @@ export default function App() {
       <Suspense fallback={<div className="dark-page muted">불러오는 중…</div>}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/exams/new" element={<Placeholder title="시험지 등록" stage={3} />} />
+          <Route path="/exams/new" element={<Register />} />
+          <Route path="/exams/:id" element={<ExamDetail />} />
+          <Route path="/exams/:id/regions" element={<ExamEdit mode="regions" />} />
+          <Route path="/exams/:id/answers" element={<ExamEdit mode="answers" />} />
           <Route path="/take/:examId" element={<Take />} />
           <Route path="/report/:sessionId" element={<Placeholder title="리포트" stage={6} />} />
           <Route path="/records" element={<Placeholder title="기록" stage={7} />} />

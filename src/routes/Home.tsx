@@ -36,7 +36,7 @@ export default function Home() {
           <p className="muted">등록된 시험지가 없습니다.</p>
         ) : (
           cards.map((c) => (
-            <Link key={c.id} to={`/take/${c.id}`} className="exam-card">
+            <Link key={c.id} to={`/exams/${c.id}`} className="exam-card">
               <span className="chip">{getSubject(c.subject)?.label ?? c.subject}</span>
               <strong>{c.title}</strong>
               <span className="muted">응시 {c.attempts}회</span>

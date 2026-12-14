@@ -9,7 +9,7 @@ interface Props {
   index: number;
   cssW: number;
   cssH: number;
-  ink: InkController;
+  ink?: InkController;
 }
 
 /** 한 페이지: PDF 캔버스 + 필기 캔버스. 가상화로 화면 근처일 때만 마운트된다. */
@@ -61,6 +61,7 @@ export const PageView = memo(function PageView({ doc, index, cssW, cssH, ink }: 
 
   // 필기 캔버스: 이 페이지의 획만 그린다 (SPEC 6장).
   useEffect(() => {
+    if (!ink) return;
     const c = inkCanvas.current!;
     // 필기 캔버스는 메모리를 아끼려고 배율을 2로 제한한다.
     const scale = Math.min(2, canvasScaleFor(cssW, cssH));
@@ -89,7 +90,7 @@ export const PageView = memo(function PageView({ doc, index, cssW, cssH, ink }: 
   return (
     <>
       <div ref={pdfHolder} className="pdf-holder" />
-      <canvas ref={inkCanvas} className="ink-canvas" />
+      {ink && <canvas ref={inkCanvas} className="ink-canvas" />}
     </>
   );
 });
