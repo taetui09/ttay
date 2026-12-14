@@ -116,7 +116,8 @@ export function computeMetrics(tl: Timeline, input: MetricsInput): Metrics {
   const visits = visitsOf(tl.segments);
   const visitCount = new Map<TargetKey, number>();
   const firstT = new Map<TargetKey, number>();
-  for (const v of visits) {
+  // 문항을 풀다가 OMR에 표기하고 이어서 같은 문항을 풀면 1회 방문으로 본다.
+  for (const v of visitsOf(tl.segments.filter((s) => s.target !== 'marking'))) {
     visitCount.set(v.target, (visitCount.get(v.target) ?? 0) + 1);
     if (!firstT.has(v.target)) firstT.set(v.target, v.t0);
   }
@@ -174,17 +175,7 @@ export function computeMetrics(tl: Timeline, input: MetricsInput): Metrics {
     overtimeMs: sums.overtime,
   };
 
-  // 긴 정지: pause 플래그가 붙은 이어진 구간 (빈 구간 하나에서 여러 조각이 나올 수 있으므로 합친다)
-  const pauses: Metrics['pauses'] = [];
-  for (const s of tl.segments) {
-    if (!s.pause) continue;
-    const last = pauses[pauses.length - 1];
-    if (last && last.t1 === s.t0) {
-      last.t1 = s.t1;
-      continue;
-    }
-    pauses.push({ t0: s.t0, t1: s.t1, target: s.target });
-  }
+  const pauses: Metrics['pauses'] = tl.pauses;
 
   // 영역별 시간 (지문 세트는 첫 문항이 속한 영역으로)
   const areas = (input.areas ?? []).map((a) => {

@@ -73,6 +73,6 @@ export function toCache(a: Analysis, exam: Exam): AnalysisCache {
 }
 
 export function validCache(s: Session, exam: Exam): AnalysisCache | null {
-  const c = s.analysis as AnalysisCache | undefined;
+  const c = s.analysis;
   return c && c.engineVersion === ENGINE_VERSION && c.examSig === examSignature(exam) ? c : null;
 }

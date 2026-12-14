@@ -30,6 +30,8 @@ export interface Timeline {
   strokes: StrokeInfo[];
   /** 앱이 백그라운드에 있던 구간 */
   background: [number, number][];
+  /** 긴 정지(120초 이상 빈 구간) 하나하나. target은 그 구간이 귀속된 (다음 획의) 대상 */
+  pauses: { t0: number; t1: number; target: TargetKey }[];
 }
 
 export interface TimelineInput extends Regions {
@@ -90,9 +92,11 @@ export function buildTimeline(input: TimelineInput): Timeline {
   const marksIn = (a: number, b: number) => omrTimes.filter((t) => t > a && t < b);
 
   /** 두 획 사이: 기본은 다음 획의 문항. 보이는 페이지가 바뀌면 그 시점에서 나눈다. OMR 입력은 마킹으로 분리. */
+  const pauses: Timeline['pauses'] = [];
   const fillGap = (a: number, b: number, before: StrokeInfo | null, after: StrokeInfo | null) => {
     if (b <= a) return;
     const pause = b - a - bgOverlap(a, b) >= PAUSE_MS;
+    if (pause) pauses.push({ t0: a, t1: b, target: after?.target ?? 'unclassified' });
     const marks = marksIn(a, b);
     const target = (x: StrokeInfo | null) => x?.target ?? 'unclassified';
     const split = (x: number, y: number) => {
@@ -122,6 +126,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     const rest: TargetKey = strokes.length ? 'review' : 'unclassified';
     const source: SegmentSource = strokes.length ? 'review' : 'gap';
     const pause = strokes.length > 0 && b - a - bgOverlap(a, b) >= PAUSE_MS;
+    if (pause) pauses.push({ t0: a, t1: b, target: rest });
     const marks = marksIn(a, b + 1);
     if (marks.length) {
       const m0 = marks[0];
@@ -158,7 +163,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     }
     out = split;
   }
-  return { total: T, segments: out, strokes, background };
+  return { total: T, segments: out, strokes, background, pauses };
 }
 
 /** visibility hidden → visible 쌍. 짝이 없으면 끝까지 */
@@ -214,7 +219,8 @@ function carve(segs: Segment[], bg: [number, number][]): Segment[] {
   return merged;
 }
 
-/** 방문: 같은 대상에 귀속된 연속 구간 하나 (백그라운드는 건너뛴다) */
+/** 방문: 같은 대상에 귀속된 연속 구간 하나. 백그라운드는 방문을 끊지 않는다.
+ * 방문 횟수를 셀 때는 마킹 구간도 빼고 센다 (metrics.ts). */
 export interface Visit {
   target: TargetKey;
   t0: number;

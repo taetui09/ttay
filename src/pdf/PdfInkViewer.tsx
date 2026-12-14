@@ -45,6 +45,8 @@ interface Props {
   onViewport?: (v: { page: number; y0: number; y1: number }) => void;
   /** 뷰어 안쪽 아래에 띄울 요소 (필기 도구 바) */
   children?: ReactNode;
+  /** 이 위치(원본 페이지, 0~1 y)가 화면 밖이면 보이게 스크롤한다 (리플레이 따라가기) */
+  focus?: { page: number; y: number } | null;
 }
 
 const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111' };
@@ -71,7 +73,7 @@ interface Erasing {
   y: number;
 }
 
-export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay, readOnly, onViewport, children }: Props) {
+export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, zoom, onStats, overlay, readOnly, onViewport, children, focus }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
@@ -181,6 +183,15 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
     }
     updateRange();
   }, [layout, updateRange]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!focus || !el) return;
+    const p = layout.pages.find((x) => x.index === focus.page);
+    if (!p) return;
+    const yy = p.top + focus.y * p.h;
+    if (yy < el.scrollTop + 40 || yy > el.scrollTop + el.clientHeight - 40) el.scrollTo({ top: yy - el.clientHeight / 2 });
+  }, [focus?.page, focus?.y, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- 라이브 캔버스 (그리는 중인 획) ----------
   useLayoutEffect(() => {

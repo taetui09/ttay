@@ -88,7 +88,7 @@ export interface Session {
   events: SessionEvent[];
   finalAnswers: Record<number, number | null>;
   /** 캐시. 엔진 버전이 바뀌면 다시 계산 (5단계에서 정의) */
-  analysis?: { engineVersion: number; [k: string]: unknown };
+  analysis?: import('../engine/analyze').AnalysisCache;
 }
 
 export interface ReferenceTimes {

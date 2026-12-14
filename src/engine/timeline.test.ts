@@ -265,3 +265,17 @@ describe('내 평균 (반감기 60일)', () => {
     expect(v).toBeCloseTo(50, 6); // 1 : 0.5 : 0.5
   });
 });
+
+describe('방문 세부', () => {
+  it('같은 문항 중간의 OMR 마킹은 방문을 끊지 않는다', () => {
+    const events: SessionEvent[] = [inQ(1, 0, 10 * S), { type: 'omr', t: 20 * S, no: 1, value: 3 }, inQ(1, 40 * S, 50 * S)];
+    const m = computeMetrics(tl(events, 50 * S), { subject: 'math', questions, sets, answers: {}, reference: defaultReferenceTimes, timeLimitMs: MIN });
+    expect(m.questions[0].visits).toBe(1);
+  });
+  it('긴 정지는 빈 구간 하나당 한 번 (마킹으로 쪼개져도)', () => {
+    const events: SessionEvent[] = [inQ(1, 0, 10 * S), { type: 'omr', t: 60 * S, no: 1, value: 3 }, inQ(2, 300 * S, 310 * S)];
+    const t = tl(events, 310 * S);
+    expect(t.pauses).toHaveLength(1);
+    expect(t.pauses[0]).toMatchObject({ t0: 10 * S, t1: 300 * S, target: 'q:2' });
+  });
+});
