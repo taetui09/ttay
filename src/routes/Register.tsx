@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db, newId, requestPersistentStorage } from '../db/db';
 import type { Exam, PassageSet, Question } from '../db/types';
-import { enabledSubjects, FORMAT_LABEL, LEVELS, subjectFor, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
+import { enabledSubjects, FORMAT_LABEL, hasFormat, LEVELS, subjectFor, type ExamFormat, type Level, type SubjectId } from '../config/subjects';
 import { electivesInPdf, preparePdf, progressLabel, runDetection, type PreparedPdf, type Progress } from '../register/prepare';
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
@@ -184,7 +184,7 @@ export default function Register() {
           />
         ) : (
           <div className="light-scroll">
-            <AnswerPointsEditor questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
+            <AnswerPointsEditor pointValues={subject?.pointValues} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
           </div>
         )}
       </div>
@@ -241,7 +241,7 @@ export default function Register() {
             <span>② 과목</span>
             <div className="seg">
               {enabledSubjects.map((s) => (
-                <button key={s.id} className={subjectId === s.id ? 'active' : ''} onClick={() => { setSubjectId(s.id as SubjectId); setElective(null); }}>
+                <button key={s.id} className={subjectId === s.id ? 'active' : ''} onClick={() => { setSubjectId(s.id as SubjectId); setElective(null); if (!hasFormat(s.id)) setFormat('common'); }}>
                   {s.label} <small>{s.timeLimitMin}분 · {s.questionCount}문항</small>
                 </button>
               ))}
@@ -249,7 +249,7 @@ export default function Register() {
           </div>
 
           <div className="field">
-            <span>③ 학년 · 형식 <small className="muted">(PDF 첫 페이지로 자동 선택, 바꿀 수 있음)</small></span>
+            <span>③ 학년{(!subjectId || hasFormat(subjectId)) && ' · 형식'} <small className="muted">(PDF 첫 페이지로 자동 선택, 바꿀 수 있음)</small></span>
             <div className="seg">
               {LEVELS.map((l) => (
                 <button
@@ -265,13 +265,13 @@ export default function Register() {
                 </button>
               ))}
             </div>
-            <div className="seg">
+            {(!subjectId || hasFormat(subjectId)) && <div className="seg">
               {(['elective', 'common'] as ExamFormat[]).map((f) => (
                 <button key={f} className={format === f ? 'active' : ''} disabled={f === 'elective' && level < 3} onClick={() => { setFormat(f); setElective(null); }}>
                   {FORMAT_LABEL[f]} <small>{f === 'elective' ? '고3·수능 ~2027' : '고1·2, 2028 수능~'}</small>
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
 
           <label className="field">

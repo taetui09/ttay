@@ -23,13 +23,20 @@ export const defaultReferenceTimes: ReferenceTimes = {
   perPoints: {
     math: { 2: 1.5, 3: 2.5, 4: 4 },
     korean: { 2: 1.5, 3: 1.5, 4: 1.5 },
+    // 탐구·한국사: 30분 시험 기준으로 잡은 값. 설정에서 바꾼다.
+    social: { 1.5: 1, 2: 1.2, 2.5: 1.5 },
+    science: { 1.5: 1, 2: 1.2, 2.5: 1.5 },
+    history: { 2: 1, 3: 1.5 },
   },
   passageReadMin: 3,
 };
 
 export async function getReferenceTimes(): Promise<ReferenceTimes> {
   const row = await db.settings.get('referenceTimes');
-  return (row?.value as ReferenceTimes | undefined) ?? defaultReferenceTimes;
+  const saved = row?.value as ReferenceTimes | undefined;
+  if (!saved) return defaultReferenceTimes;
+  // 나중에 추가된 과목의 기본값을 채운다
+  return { ...saved, perPoints: { ...defaultReferenceTimes.perPoints, ...saved.perPoints } };
 }
 
 export const newId = () => crypto.randomUUID();

@@ -12,6 +12,7 @@ import { FullReplay, QuestionReplay } from '../report/Replay';
 import { showError } from '../ui/errors';
 import { estimateGrade } from '../engine/grade';
 import { GradeCutEditor } from '../components/GradeCutEditor';
+import { MARK_LABEL, marksOf } from '../take/session';
 
 const DAY = 86_400_000;
 
@@ -102,6 +103,8 @@ export default function Report() {
   const qs = m.questions;
   const grade = sum.score != null ? estimateGrade(sum.score, exam.gradeCuts) : null;
   const sel = qs.find((q) => q.no === selected) ?? null;
+  const marks = marksOf(session.events);
+  const marked = qs.filter((q) => marks[q.no]);
   const minNo = qs[0]?.no ?? 1;
   const maxNo = qs[qs.length - 1]?.no ?? 1;
   const korean = exam.sets.length > 0;
@@ -199,6 +202,17 @@ export default function Report() {
           ]}
         />
         <QuestionBars qs={qs} selected={selected} onSelect={(no) => setSelected(no === selected ? null : no)} />
+        {marked.length > 0 && (
+          <div className="mark-list">
+            <span className="muted small">응시 중 표시한 문항</span>
+            {marked.map((q) => (
+              <button key={q.no} className={`chip-mark ${marks[q.no]} ${selected === q.no ? 'active' : ''}`} onClick={() => setSelected(q.no)}>
+                {q.no}번 {marks[q.no] === 'review' ? '★' : '?'} {MARK_LABEL[marks[q.no]]} · {fmt(q.ms)}
+                {q.correct != null && (q.correct ? ' · O' : ' · X')}
+              </button>
+            ))}
+          </div>
+        )}
         {sel ? (
           <QuestionDetail q={sel} onReplay={() => setReplayNo(sel.no)} canReplay={!!doc} />
         ) : (
@@ -208,14 +222,14 @@ export default function Report() {
           <summary>표로 보기</summary>
           <table>
             <thead>
-              <tr><th>번호</th><th>배점</th><th>시간</th>{korean && <th>지문 몫</th>}<th>기준</th>{myAverage && <th>내 평균</th>}<th>방문</th><th>답</th><th>정답</th></tr>
+              <tr><th>번호</th><th>배점</th><th>시간</th>{korean && <th>지문 몫</th>}<th>기준</th>{myAverage && <th>내 평균</th>}<th>방문</th><th>답</th><th>정답</th><th>표시</th></tr>
             </thead>
             <tbody>
               {qs.map((q) => (
                 <tr key={q.no} onClick={() => setSelected(q.no)}>
                   <td>{q.no}</td><td>{q.points}</td><td>{fmt(q.ms)}</td>{korean && <td>{q.passageMs ? fmt(q.passageMs) : ''}</td>}<td>{fmt(q.refMs)}</td>
                   {myAverage && <td>{q.myAvgMs != null ? fmt(q.myAvgMs) : ''}</td>}
-                  <td>{q.visits}</td><td>{q.answer ?? '–'}</td><td>{q.correct == null ? '' : q.correct ? 'O' : 'X'}</td>
+                  <td>{q.visits}</td><td>{q.answer ?? '–'}</td><td>{q.correct == null ? '' : q.correct ? 'O' : 'X'}</td><td>{marks[q.no] ? MARK_LABEL[marks[q.no]] : ''}</td>
                 </tr>
               ))}
             </tbody>

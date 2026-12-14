@@ -7,8 +7,8 @@ import type { PageSize, PDFDocumentProxy } from '../pdf/pdf';
 import { defaultTool, InkToolbar } from '../components/InkToolbar';
 import { InkController } from '../ink/InkController';
 import { getSubject } from '../config/subjects';
-import type { Exam, Session, ViewportEvent } from '../db/types';
-import { abandonSession, endFields, findUnfinished, isInkEvent, lastEventTime, newSession, SessionRecorder } from '../take/session';
+import type { Exam, QuestionMark, Session, ViewportEvent } from '../db/types';
+import { abandonSession, endFields, findUnfinished, isInkEvent, lastEventTime, marksOf, newSession, SessionRecorder } from '../take/session';
 import { OmrPanel } from '../take/OmrPanel';
 import { HoldButton } from '../ui/HoldButton';
 import { db } from '../db/db';
@@ -210,6 +210,23 @@ function ExamRunner({ exam, doc, pageSizes, session, resumed }: { exam: Exam; do
     [ink, rec],
   );
 
+  const [marks, setMarks] = useState<Record<number, QuestionMark>>(() => marksOf(session.events));
+  const onMark = (no: number, mark: QuestionMark | null) => {
+    rec.mark(no, mark);
+    setMarks((m) => {
+      const n = { ...m };
+      if (mark) n[no] = mark;
+      else delete n[no];
+      return n;
+    });
+  };
+  const [jump, setJump] = useState<{ page: number; y: number; align: 'top'; key: number } | null>(null);
+  const onJump = (no: number) => {
+    const q = questions.find((x) => x.no === no);
+    const r = q?.rects[0];
+    if (q && r) setJump({ page: q.page, y: r.y, align: 'top', key: Date.now() });
+  };
+
   const onAnswer = (no: number, value: number | null) => {
     rec.omr(no, value);
     setAnswers((a) => ({ ...a, [no]: value }));
@@ -257,10 +274,10 @@ function ExamRunner({ exam, doc, pageSizes, session, resumed }: { exam: Exam; do
         <HoldButton className="end-btn" onHold={() => finish(now())}>종료</HoldButton>
       </header>
       <div className="take-body">
-        <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={exam.pages} ink={ink} tool={tool} zoom={zoom} onViewport={onViewport}>
+        <PdfInkViewer doc={doc} pageSizes={pageSizes} pages={exam.pages} ink={ink} tool={tool} zoom={zoom} onViewport={onViewport} focus={jump}>
           <InkToolbar tool={tool} onTool={setTool} zoom={zoom} onZoom={setZoom} canUndo={canUndo} onUndo={() => ink.undo()} />
         </PdfInkViewer>
-        {omrOpen && <OmrPanel questions={questions} answers={answers} onAnswer={onAnswer} onClose={() => toggleOmr(false)} />}
+        {omrOpen && <OmrPanel questions={questions} answers={answers} onAnswer={onAnswer} onClose={() => toggleOmr(false)} marks={marks} onMark={onMark} onJump={onJump} />}
       </div>
       {timeUp && (
         <div className="modal-backdrop">

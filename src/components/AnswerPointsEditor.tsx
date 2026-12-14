@@ -1,5 +1,5 @@
 // SPEC 3-2-4, 3-2-5: 정답(선택)과 배점. 5지선다는 문자열로 붙여넣고, 단답형은 번호별로 입력.
-// 배점은 칸을 탭하면 2→3→4로 바뀐다.
+// 배점은 칸을 탭하면 과목의 배점 목록(2→3→4, 탐구 1.5→2→2.5)을 돌아가며 바뀐다.
 import { useState } from 'react';
 import type { Question } from '../db/types';
 import type { Points } from '../config/subjects';
@@ -8,9 +8,11 @@ interface Props {
   questions: Question[];
   answerKey: Record<number, number>;
   onChange: (questions: Question[], answerKey: Record<number, number>) => void;
+  /** 과목의 배점 목록 (기본 2·3·4) */
+  pointValues?: Points[];
 }
 
-const nextPoints = (p: Points): Points => (p === 2 ? 3 : p === 3 ? 4 : 2);
+const nextPoints = (p: Points, values: Points[]): Points => values[(values.indexOf(p) + 1) % values.length] ?? values[0];
 
 /** "34152 21354" → 5지선다 문항 순서대로 정답. 1~5 이외 글자는 무시. */
 export function parseChoiceString(s: string, choiceNos: number[]): Record<number, number> {
@@ -22,7 +24,7 @@ export function parseChoiceString(s: string, choiceNos: number[]): Record<number
   return out;
 }
 
-export function AnswerPointsEditor({ questions, answerKey, onChange }: Props) {
+export function AnswerPointsEditor({ questions, answerKey, onChange, pointValues = [2, 3, 4] }: Props) {
   const sorted = [...questions].sort((a, b) => a.no - b.no);
   const choiceNos = sorted.filter((q) => q.type === 'choice').map((q) => q.no);
   // 저장된 정답이 있으면 앞에서부터 이어지는 부분만 문자열로 보여준다 (칸에서 고친 값은 칸이 우선).
@@ -75,9 +77,9 @@ export function AnswerPointsEditor({ questions, answerKey, onChange }: Props) {
           <div key={q.no} className="answer-cell">
             <span className="no">{q.no}</span>
             <button
-              className={`pts p${q.points}`}
+              className={`pts p${Math.max(0, pointValues.indexOf(q.points)) + 2}`}
               aria-label={`${q.no}번 배점 ${q.points}점`}
-              onClick={() => onChange(questions.map((x) => (x.no === q.no ? { ...x, points: nextPoints(x.points) } : x)), answerKey)}
+              onClick={() => onChange(questions.map((x) => (x.no === q.no ? { ...x, points: nextPoints(x.points, pointValues) } : x)), answerKey)}
             >
               {q.points}점
             </button>

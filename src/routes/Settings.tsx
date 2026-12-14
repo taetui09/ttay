@@ -8,7 +8,6 @@ import { enabledSubjects, type Points } from '../config/subjects';
 import { deleteAll, exportBackup, importBackup, parseBackup, saveFile } from '../data/backup';
 import { showError } from '../ui/errors';
 
-const POINTS: Points[] = [2, 3, 4];
 
 export default function Settings() {
   const [info, setInfo] = useState<{ persisted: boolean; usage?: number; quota?: number; exams: number; sessions: number } | null>(null);
@@ -89,7 +88,7 @@ export default function Settings() {
               <div key={s.id} style={{ marginBottom: 14 }}>
                 <div className="muted small" style={{ marginBottom: 6 }}>{s.label}</div>
                 <div className="ref-grid">
-                  {(s.id === 'korean' ? ([2] as Points[]) : POINTS).map((p) => (
+                  {(s.id === 'korean' ? [2] : s.pointValues).map((p) => (
                     <label key={p} className="num-field">
                       {s.id === 'korean' ? '문항당' : `${p}점 문항`}
                       <input
@@ -100,7 +99,7 @@ export default function Settings() {
                         value={ref.perPoints[s.id]?.[p] ?? ''}
                         onChange={(e) => {
                           const v = Number(e.target.value);
-                          if (s.id === 'korean') POINTS.forEach((pp) => setPer(s.id, pp, v));
+                          if (s.id === 'korean') s.pointValues.forEach((pp) => setPer(s.id, pp, v));
                           else setPer(s.id, p, v);
                         }}
                       />

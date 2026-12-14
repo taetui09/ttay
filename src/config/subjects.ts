@@ -6,7 +6,8 @@ export type ExamFormat = 'elective' | 'common';
 export type Level = 1 | 2 | 3;
 export const LEVELS: Level[] = [1, 2, 3];
 export const FORMAT_LABEL: Record<ExamFormat, string> = { elective: '선택과목형', common: '공통형' };
-export type Points = 2 | 3 | 4;
+/** 배점. 국어·수학은 2·3·4, 2022 개정 통합사회·통합과학은 1.5·2·2.5 */
+export type Points = number;
 
 export interface ElectiveDef {
   id: string;
@@ -30,6 +31,10 @@ export interface SubjectDef {
   period: number;
   /** 표시가 없을 때의 기본 배점 (SPEC 3-2-5) */
   defaultPoints: Points;
+  /** 이 과목에 나오는 배점 (정답·배점 편집에서 돌아가며 고름) */
+  pointValues: Points[];
+  /** 첫 페이지에서 과목을 알아볼 글자 (공백 없이). 없으면 "<과목>영역" */
+  keywords?: string[];
   /** 문항 번호 → 유형 */
   questionType: (no: number) => QuestionType;
   /** 국어 지문 세트([1~3]) 단위 분석 여부 */
@@ -57,6 +62,7 @@ export const subjects = {
     questionCount: 45,
     period: 1,
     defaultPoints: 2,
+    pointValues: [2, 3, 4],
     questionType: () => 'choice',
     hasPassageSets: true,
     electiveRange: { from: 35, to: 45 },
@@ -71,13 +77,13 @@ export const subjects = {
       { label: '선택', from: 35, to: 45 },
     ],
     compareGroups: 'areas',
-    // 고1·2 학평 국어: 화법·작문, 문법, 독서·문학(섞여 나옴). 시험지마다 바꿀 수 있다.
+    // 공통형(고1·2, 2028 수능~): 2028 수능 구조. 시험지마다 바꿀 수 있다 (docs/DECISIONS.md)
     common: {
       questionType: () => 'choice',
       areas: [
-        { label: '화법·작문', from: 1, to: 10 },
-        { label: '문법', from: 11, to: 15 },
-        { label: '독서·문학', from: 16, to: 45 },
+        { label: '화법과 언어', from: 1, to: 10 },
+        { label: '독서와 작문', from: 11, to: 30 },
+        { label: '문학', from: 31, to: 45 },
       ],
     },
     enabled: true,
@@ -89,6 +95,7 @@ export const subjects = {
     questionCount: 30,
     period: 2,
     defaultPoints: 3,
+    pointValues: [2, 3, 4],
     // 공통 1~15 객관식, 16~22 단답형, 선택 23~28 객관식, 29~30 단답형
     questionType: (no) => ((no >= 16 && no <= 22) || no >= 29 ? 'short' : 'choice'),
     hasPassageSets: false,
@@ -104,7 +111,51 @@ export const subjects = {
     common: { questionType: (no) => (no >= 22 ? 'short' : 'choice') },
     enabled: true,
   },
+  // 2022 개정 통합사회·통합과학 (고1 학평 2026 6월 문제지: 25문항, [1.5점][2점][2.5점], 제4교시로 확인)
+  social: inquiry('social', '통합사회', ['통합사회']),
+  science: inquiry('science', '통합과학', ['통합과학']),
+  // 한국사: 20문항, 2·3점, 제4교시. 문항 수는 시험지마다 인식 결과로 확인한다.
+  history: {
+    id: 'history',
+    label: '한국사',
+    timeLimitMin: 30,
+    questionCount: 20,
+    period: 4,
+    defaultPoints: 2,
+    pointValues: [2, 3],
+    keywords: ['한국사영역'],
+    questionType: () => 'choice',
+    hasPassageSets: false,
+    electiveRange: null,
+    electives: [],
+    compareGroups: 5,
+    common: { questionType: () => 'choice' },
+    enabled: true,
+  },
 } satisfies Record<string, SubjectDef>;
+
+function inquiry(id: string, label: string, keywords: string[]): SubjectDef {
+  return {
+    id,
+    label,
+    timeLimitMin: 30,
+    questionCount: 25,
+    period: 4,
+    defaultPoints: 2,
+    pointValues: [1.5, 2, 2.5],
+    keywords,
+    questionType: () => 'choice',
+    hasPassageSets: false,
+    electiveRange: null,
+    electives: [],
+    compareGroups: 5,
+    common: { questionType: () => 'choice' },
+    enabled: true,
+  };
+}
+
+/** 선택과목·형식 구분이 있는 과목 (국어·수학) */
+export const hasFormat = (id: string) => id === 'korean' || id === 'math';
 
 export type SubjectId = keyof typeof subjects;
 

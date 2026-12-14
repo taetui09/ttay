@@ -26,10 +26,17 @@
 | `src/routes/Report.tsx` | 응시가 끝난 뒤 EBSi 정답·해설 원문 버튼 |
 | `src/routes/Home.tsx`, `src/App.tsx` | 홈 첫 버튼 [EBSi 기출 찾기], 라우트 2개 |
 
-## Phase 2 — 공통 풀이 보강 (다음)
+## Phase 2 — 공통 풀이 보강 ✅ (iPad 확인 대기)
 
-- 문항별 '다시 보기/헷갈림' 표시 (응시 이벤트에 추가 → 리포트에 표시).
-- 과목 확대 여부 결정 필요: 영어·한국사·통합사회·통합과학 시험지 등록(시간 분석용). 현재는 국어·수학만.
+| 파일 | 변경 |
+|---|---|
+| `src/config/subjects.ts` | 국어 공통형 영역 2028 구조. 통합사회·통합과학·한국사 추가(`pointValues`, `keywords`, `hasFormat`). 배점 타입을 숫자로 |
+| `src/engine/detectRegions.ts` (+test, 가린 픽스처) | `[1.5점]`·`[2.5점]` 읽기, 지도·표가 많은 단의 문항 번호 인식 |
+| `src/register/prepare.ts` (+test) | 4교시 과목은 과목 이름으로 추정, "YYYY학년도 M월 고N 학평" 제목 |
+| `src/components/AnswerPointsEditor.tsx`, `src/routes/Settings.tsx`, `src/db/db.ts` | 과목별 배점 목록, 기준 시간 기본값(새 과목은 저장된 설정에 자동 추가) |
+| `src/routes/Register.tsx`, `ExamDetail.tsx` | 국어·수학만 형식 선택 |
+| `src/db/types.ts`, `src/take/session.ts` (+test), `src/take/OmrPanel.tsx`, `src/routes/Take.tsx`, `src/pdf/PdfInkViewer.tsx` | 문항 표시(다시 보기/헷갈림) 이벤트·복원, 문항 번호 탭 → 그 문항으로 이동 |
+| `src/routes/Report.tsx` | 표시한 문항 목록, 표에 표시 열 |
 
 ## Phase 3 — 탐구·한국사 N제 (내 문항은행)
 
@@ -44,8 +51,8 @@
 - 범위 적합성은 사용자가 태그로 검수한 문항만 자동 포함.
 - 풀이는 기존 응시 화면·엔진을 재사용(문항 이미지를 이어 붙인 가상 시험지).
 
-## 확인 필요 (사용자에게 물을 것)
+## 확인 필요
 
-- 국어 공통형 영역 기본값을 2028 구조(1–10 / 11–30 / 31–45)로 바꿀지, 학평형과 구분할지.
 - EBSi 이용약관(sso.ebs.co.kr) 확인.
-- N제 단원 체계의 기준 교과서·교육과정 자료.
+- 한국사 문항 수·배점·시간(20문항·2·3점·30분으로 둠)과 통합과학 배점은 실제 문제지로 아직 확인하지 않음.
+- N제 단원표: 2022 개정 통합사회1·2, 통합과학1·2 대단원. 한국사는 전범위(사용자 결정). 단원명은 Phase 3에서 넣고 사용자 확인.

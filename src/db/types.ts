@@ -91,7 +91,16 @@ export interface VisibilityEvent {
   state: 'hidden' | 'visible';
 }
 
-export type SessionEvent = InkEvent | ViewportEvent | OmrEvent | VisibilityEvent;
+/** 문항 표시: 다시 보기 / 헷갈림. null이면 표시 해제 */
+export type QuestionMark = 'review' | 'unsure';
+export interface MarkEvent {
+  type: 'mark';
+  t: number;
+  no: number;
+  mark: QuestionMark | null;
+}
+
+export type SessionEvent = InkEvent | ViewportEvent | OmrEvent | VisibilityEvent | MarkEvent;
 
 export interface Session {
   id: string;
@@ -119,7 +128,7 @@ export interface Session {
 
 export interface ReferenceTimes {
   /** 과목별 배점 → 분 */
-  perPoints: Record<string, Partial<Record<Points, number>>>;
+  perPoints: Record<string, Record<number, number>>;
   /** 국어 지문 세트당 읽기 시간(분) */
   passageReadMin: number;
 }

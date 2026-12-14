@@ -40,13 +40,15 @@ export interface DetectResult {
 const HEADER_FRAC = 0.08;
 const FOOTER_FRAC = 0.05;
 const LEFT_TOL = 0.03;
+/** 단 왼쪽 끝을 정할 때 문항 번호 줄을 인정하는 거리 (지도·표가 많은 단) */
+const NUM_LEFT_TOL = 0.12;
 /** 큰 제목 글자 크기 (페이지 높이 대비, A4 기준 약 20pt) */
 const TITLE_H = 0.016;
 const MARGIN_ABOVE = 0.008;
 const NUM_RE = /^(\d{1,2})\.(?:\s|$)/;
 const NUM_RE_OCR = /^(\d{1,2})[.,·](?:\s|$)/;
 const SET_RE = /^\[\s*(\d+)\s*[～~∼\-–]\s*(\d+)\s*\]/;
-const POINTS_RE = /\[\s*([234])\s*점\s*\]/;
+const POINTS_RE = /\[\s*(1\.5|2\.5|[234])\s*점\s*\]/;
 
 /**
  * 머리말 제목인가: 큰 글자이면서 한글이 2자 이상("수학 영역", "제 2 교시", "(기하)")이거나 큰 쪽 번호.
@@ -140,8 +142,11 @@ export function analyzeLayout(pages: PageText[], subject: SubjectDef): PageLayou
       let mode = ls[0].x;
       let best = 0;
       for (const [b, n] of bins) if (n > best || (n === best && b * 0.004 < mode)) [mode, best] = [b * 0.004, n];
-      // 가장 흔한 시작점보다 조금 더 왼쪽에서 시작하는 줄(문항 번호 등)까지 포함
-      const near = ls.filter((l) => l.x >= mode - LEFT_TOL).map((l) => l.x);
+      // 가장 흔한 시작점보다 조금 더 왼쪽에서 시작하는 줄(문항 번호 등)까지 포함.
+      // 지도·표가 많은 단은 흔한 시작점이 안쪽으로 밀리므로, 문항 번호 줄은 더 멀리(NUM_LEFT_TOL)까지 본다.
+      const near = ls
+        .filter((l) => l.x >= mode - LEFT_TOL || (l.x >= mode - NUM_LEFT_TOL && NUM_RE_OCR.test(l.text)))
+        .map((l) => l.x);
       const right = ls.map((l) => l.right).sort((a, b) => a - b);
       return { left: Math.min(...near), right: right[Math.floor(right.length * 0.95)] };
     };

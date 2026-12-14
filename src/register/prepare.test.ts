@@ -24,4 +24,15 @@ describe('guessFromFirstPage', () => {
     expect(guessFromFirstPage(pg('2027년 3월 고3 전국연합학력평가 문제지'))).toMatchObject({ level: 3, format: 'common' });
     expect(guessFromFirstPage(pg('2026년 3월 고3 전국연합학력평가 문제지'))).toMatchObject({ level: 3, format: 'elective' });
   });
+  it('통합사회·통합과학·한국사 (4교시는 과목 이름으로만)', () => {
+    expect(guessFromFirstPage(pg('사회탐구 영역 (통합사회)', '2026학년도 6월 고1 전국연합학력평가 문제지', '제 4 교시'))).toMatchObject({
+      subject: 'social',
+      title: '2026 6월 고1 학평',
+      level: 1,
+      format: 'common',
+    });
+    expect(guessFromFirstPage(pg('과학탐구 영역 (통합과학)', '제 4 교시')).subject).toBe('science');
+    expect(guessFromFirstPage(pg('한국사 영역', '제 4 교시')).subject).toBe('history');
+    expect(guessFromFirstPage(pg('제 4 교시')).subject).toBeUndefined();
+  });
 });

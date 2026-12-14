@@ -4,7 +4,7 @@ import { extractPdfText } from '../pdf/extractText';
 import { ocrPdf } from '../pdf/ocr';
 import { analyzeLayout, detectRegions, type DetectResult } from '../engine/detectRegions';
 import type { PageText } from '../engine/text';
-import { enabledSubjects, type ExamFormat, type Level, type SubjectDef, type SubjectId } from '../config/subjects';
+import { enabledSubjects, hasFormat, type ExamFormat, type Level, type SubjectDef, type SubjectId } from '../config/subjects';
 
 export interface PreparedPdf {
   file: File;
@@ -36,8 +36,13 @@ export function guessFromFirstPage(text: PageText | undefined): FirstPageGuess {
   const c = compact(all);
   // 제목("수학 영역")은 그림인 경우가 많아서 "제 2 교시"도 본다.
   const period = /제(\d)교시/.exec(c);
-  const subject = (enabledSubjects.find((s) => c.includes(`${s.label}영역`)) ??
-    enabledSubjects.find((s) => period && s.period === Number(period[1])))?.id as SubjectId | undefined;
+  const head0 = compact(text.items.filter((i) => i.y < 0.2).map((i) => i.str).join(''));
+  const marks = (s: SubjectDef) => s.keywords ?? [`${s.label}영역`];
+  // 머리글에서 먼저 찾고, 없으면 첫 페이지 전체. 교시는 그 교시 과목이 하나뿐일 때만 쓴다 (4교시는 탐구·한국사 여럿).
+  const byPeriod = period ? enabledSubjects.filter((s) => s.period === Number(period[1])) : [];
+  const subject = (enabledSubjects.find((s) => marks(s).some((k) => head0.includes(k))) ??
+    enabledSubjects.find((s) => marks(s).some((k) => c.includes(k))) ??
+    (byPeriod.length === 1 ? byPeriod[0] : undefined))?.id as SubjectId | undefined;
   let title: string | undefined;
   const flat = all.replace(/\s+/g, ' ');
   const m = /(\d{4})\s*학년도.*?(\d{1,2})\s*월\s*(모의평가|모의고사|학력평가|전국연합학력평가)/.exec(flat);
@@ -50,13 +55,14 @@ export function guessFromFirstPage(text: PageText | undefined): FirstPageGuess {
   const lv = /고([123])(?!\d)/.exec(head) ?? /([123])학년(?!도)/.exec(head);
   const level = (lv ? Number(lv[1]) : undefined) as Level | undefined;
   // 학평 제목: "2025년 3월 고1 전국연합학력평가"
-  const hm = /(\d{4})\s*년\s*(\d{1,2})\s*월\s*고?\s*([123])?.*?(전국연합)?학력평가/.exec(flat);
+  const hm = /(\d{4})\s*(?:년|학년도)\s*(\d{1,2})\s*월\s*고?\s*([123])?.*?(전국연합)?학력평가/.exec(flat);
   if (!title && hm) title = `${hm[1]} ${hm[2]}월${level ? ` 고${level}` : ''} 학평`;
   // 학년도: "2028학년도" 그대로, "2027년 … 학력평가"면 다음 해 학년도
   const hy = /(\d{4})\s*학년도/.exec(flat);
   const schoolYear = hy ? Number(hy[1]) : hm ? Number(hm[1]) + 1 : undefined;
   let format: ExamFormat | undefined;
-  if ((level && level < 3) || (schoolYear && schoolYear >= 2028)) format = 'common';
+  if (subject && !hasFormat(subject)) format = 'common';
+  else if ((level && level < 3) || (schoolYear && schoolYear >= 2028)) format = 'common';
   else if (schoolYear) format = 'elective';
   return { subject, title, level, format };
 }

@@ -1,6 +1,6 @@
 // 응시 기록(Session)을 만들고, 이벤트를 모으고, IndexedDB에 저장한다 (SPEC 3-3 "기록하는 이벤트", "자동 저장").
 import { db, newId } from '../db/db';
-import type { Exam, OmrEvent, Session, SessionEvent, VisibilityEvent } from '../db/types';
+import type { Exam, OmrEvent, QuestionMark, Session, SessionEvent, VisibilityEvent } from '../db/types';
 import type { InkEvent } from '../ink/types';
 
 export function isInkEvent(e: SessionEvent): e is InkEvent {
@@ -74,6 +74,10 @@ export class SessionRecorder {
     this.session.finalAnswers = { ...this.session.finalAnswers, [no]: value };
   }
 
+  mark(no: number, mark: QuestionMark | null) {
+    this.push({ type: 'mark', t: this.now(), no, mark });
+  }
+
   visibility(state: VisibilityEvent['state'], t = this.now()) {
     this.push({ type: 'visibility', t, state });
   }
@@ -95,3 +99,17 @@ export class SessionRecorder {
     return this.chain;
   }
 }
+
+/** 이벤트 로그에서 문항 표시의 마지막 상태 */
+export function marksOf(events: SessionEvent[]): Record<number, QuestionMark> {
+  const out: Record<number, QuestionMark> = {};
+  for (const e of events) {
+    if (e.type !== 'mark') continue;
+    if (e.mark) out[e.no] = e.mark;
+    else delete out[e.no];
+  }
+  return out;
+}
+
+export const MARK_LABEL: Record<QuestionMark, string> = { review: '다시 보기', unsure: '헷갈림' };
+export const nextMark = (m: QuestionMark | undefined): QuestionMark | null => (m == null ? 'review' : m === 'review' ? 'unsure' : null);

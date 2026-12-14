@@ -5,6 +5,7 @@ import type { PageText, TextItem } from './text';
 import math from './__fixtures__/math-2026-09.json';
 import korean from './__fixtures__/korean-2026-09.json';
 import mathOcr from './__fixtures__/math-2026-09-ocr.json';
+import social from './__fixtures__/social-g1-2026-06.json';
 
 // 실제 2026학년도 9월 모의평가 PDF에서 뽑은 텍스트 항목 (본문은 ■로 가림)
 const mathPages = math.pages as PageText[];
@@ -181,5 +182,17 @@ describe('detectRegions: OCR 결과 (스캔 PDF)', () => {
   it('번호 뒤 마침표가 쉼표로 읽힌 "3,"은 OCR 모드에서만 받는다', () => {
     expect(nos(detectRegions(ocrPages, { subject: subjects.math, ocr: true }))).toContain(3);
     expect(nos(detectRegions(ocrPages, { subject: subjects.math }))).not.toContain(3);
+  });
+});
+
+// 2026학년도 6월 고1 학평 통합사회 (EBSi 공개 문제지, 본문은 가림). 3쪽 오른쪽 단은 지도·표 때문에 줄 시작이 안쪽에 몰려 있다.
+
+describe('detectRegions: 2026 6월 고1 통합사회', () => {
+  it('1~25번과 배점 1.5·2·2.5점 (합 50)', () => {
+    const r = detectRegions(social.pages as PageText[], { subject: subjects.social });
+    expect(r.missing).toEqual([]);
+    expect(nos(r)).toEqual(range(1, 25));
+    expect(totalPoints(r)).toBe(50);
+    expect(new Set(r.questions.map((q) => q.points))).toEqual(new Set([1.5, 2, 2.5]));
   });
 });

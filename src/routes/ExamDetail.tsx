@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
-import { FORMAT_LABEL, LEVELS, levelLabel, subjectFor, type AreaDef } from '../config/subjects';
+import { FORMAT_LABEL, hasFormat, LEVELS, levelLabel, subjectFor, type AreaDef } from '../config/subjects';
 import { GradeCutEditor } from '../components/GradeCutEditor';
 import { fmt } from '../report/charts';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
@@ -60,7 +60,7 @@ export default function ExamDetail() {
       </header>
       <dl className="kv">
         <dt>과목</dt>
-        <dd>{levelLabel(exam.level)} {subject.label} · {FORMAT_LABEL[exam.format ?? 'elective']}{elective && ` · ${elective}`} · {exam.timeLimitMin}분</dd>
+        <dd>{levelLabel(exam.level)} {subject.label}{hasFormat(exam.subject) ? ` · ${FORMAT_LABEL[exam.format ?? 'elective']}` : ''}{elective && ` · ${elective}`} · {exam.timeLimitMin}분</dd>
         <dt>문항 인식</dt>
         <dd>
           {subject.questionCount - exam.detection.missing.length}/{subject.questionCount}

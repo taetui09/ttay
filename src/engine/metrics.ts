@@ -94,7 +94,7 @@ export interface Metrics {
 }
 
 export function refMinutes(ref: ReferenceTimes, subject: string, points: Points): number {
-  return ref.perPoints[subject]?.[points] ?? 2;
+  return ref.perPoints[subject]?.[points] ?? points * 0.6;
 }
 
 export const fmtMin = (ms: number) => {

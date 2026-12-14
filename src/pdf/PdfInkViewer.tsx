@@ -46,7 +46,8 @@ interface Props {
   /** 뷰어 안쪽 아래에 띄울 요소 (필기 도구 바) */
   children?: ReactNode;
   /** 이 위치(원본 페이지, 0~1 y)가 화면 밖이면 보이게 스크롤한다 (리플레이 따라가기) */
-  focus?: { page: number; y: number } | null;
+  /** 이 위치로 스크롤. align 'top'이면 항상 위쪽에 맞춘다(문항 이동). key가 바뀌면 같은 위치라도 다시 이동 */
+  focus?: { page: number; y: number; align?: 'top'; key?: number } | null;
 }
 
 const DEFAULT_TOOL: ToolChoice = { kind: 'pen', color: '#111111', size: 0.0032, slot: 0 };
@@ -191,8 +192,9 @@ export function PdfInkViewer({ doc, pageSizes, pages, ink, tool = DEFAULT_TOOL, 
     const p = layout.pages.find((x) => x.index === focus.page);
     if (!p) return;
     const yy = p.top + focus.y * p.h;
-    if (yy < el.scrollTop + 40 || yy > el.scrollTop + el.clientHeight - 40) el.scrollTo({ top: yy - el.clientHeight / 2 });
-  }, [focus?.page, focus?.y, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (focus.align === 'top') el.scrollTo({ top: Math.max(0, yy - 16) });
+    else if (yy < el.scrollTop + 40 || yy > el.scrollTop + el.clientHeight - 40) el.scrollTo({ top: yy - el.clientHeight / 2 });
+  }, [focus?.page, focus?.y, focus?.key, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- 라이브 캔버스 (그리는 중인 획) ----------
   useLayoutEffect(() => {
