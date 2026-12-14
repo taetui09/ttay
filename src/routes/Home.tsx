@@ -3,8 +3,14 @@ import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
 import { getSubject } from '../config/subjects';
+import { loadSummaries } from '../data/summaries';
+import { fmt } from '../report/charts';
 
-type Card = Pick<Exam, 'id' | 'subject' | 'title' | 'createdAt'> & { attempts: number };
+type Card = Pick<Exam, 'id' | 'subject' | 'title' | 'createdAt'> & {
+  attempts: number;
+  ongoing: boolean;
+  last?: { score: number | null; maxScore: number; ms: number; sessionId: string };
+};
 
 export default function Home() {
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -12,10 +18,20 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       const exams = await db.exams.orderBy('createdAt').reverse().toArray();
-      const out: Card[] = [];
-      for (const e of exams) {
-        out.push({ id: e.id, subject: e.subject, title: e.title, createdAt: e.createdAt, attempts: await db.sessions.where('examId').equals(e.id).count() });
-      }
+      const sums = await loadSummaries(); // 최근 응시 순
+      const out: Card[] = exams.map((e) => {
+        const mine = sums.filter((x) => x.session.examId === e.id);
+        const done = mine.find((x) => x.session.endedAt != null && !x.session.abandoned && x.cache);
+        return {
+          id: e.id,
+          subject: e.subject,
+          title: e.title,
+          createdAt: e.createdAt,
+          attempts: mine.filter((x) => x.session.endedAt != null).length,
+          ongoing: mine.some((x) => x.session.endedAt == null),
+          last: done && { score: done.cache!.score, maxScore: done.cache!.maxScore, ms: done.cache!.totalMs, sessionId: done.session.id },
+        };
+      });
       setCards(out);
     })().catch(() => setCards([]));
   }, []);
@@ -39,15 +55,23 @@ export default function Home() {
             <Link key={c.id} to={`/exams/${c.id}`} className="exam-card">
               <span className="chip">{getSubject(c.subject)?.label ?? c.subject}</span>
               <strong>{c.title}</strong>
-              <span className="muted">응시 {c.attempts}회</span>
+              <span className="card-meta">
+                <span className="muted">응시 {c.attempts}회</span>
+                {c.last && (
+                  <span className="card-score">
+                    {c.last.score != null ? `${c.last.score}점 · ` : ''}{fmt(c.last.ms)}
+                  </span>
+                )}
+              </span>
+              {c.ongoing && <span className="warn small">응시 중 — 이어서 풀 수 있음</span>}
             </Link>
           ))
         )}
       </section>
 
       <section className="dev-box">
-        <h2>개발 점검용</h2>
-        <Link to="/take/sandbox" className="big-btn ghost">✎ 필기 테스트 (임시)</Link>
+        <h2>점검용</h2>
+        <Link to="/take/sandbox" className="big-btn ghost">✎ 필기 테스트 (Pencil 입력 진단)</Link>
       </section>
     </div>
   );

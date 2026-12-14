@@ -380,3 +380,22 @@ button { font: inherit; color: inherit; }
 .replay-now { margin: 4px 0 8px; }
 .full-replay-viewer { position: relative; height: min(80vh, 900px); display: flex; border-radius: 10px; overflow: hidden; background: #e9e9e6; }
 .full-replay-viewer .viewer { flex: 1; }
+
+/* ---------- 기록·설정 ---------- */
+.record-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.record-list li { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding-right: 6px; }
+.record-main { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; }
+.record-title { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.record-num { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.record-num strong { font-size: 20px; }
+.settings-section { margin: 26px 0; }
+.settings-section h2 { font-size: 18px; margin: 0 0 10px; }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.num-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.num-field input { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 18px; padding: 0 12px; width: 100%; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 22px; height: 22px; }
+.card-meta { display: flex; justify-content: space-between; gap: 8px; }
+.card-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.area-edit { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.area-edit .num-field { width: 120px; }
