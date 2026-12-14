@@ -34,6 +34,8 @@ export interface SubjectDef {
   electives: ElectiveDef[];
   /** 영역 기본값. 시험지마다 바꿀 수 있다 (Exam.areas). 없으면 영역 지표를 만들지 않는다. */
   areas?: AreaDef[];
+  /** 리포트의 '앞쪽 문항 시간 비율' 구간 (수학 1~15번) */
+  frontRange?: { from: number; to: number };
   /** 회차 비교 구간: 'areas'면 영역별, 숫자면 그 문항 수씩 */
   compareGroups: 'areas' | number;
   /** v1에서 쓰지 않는 과목은 false */
@@ -80,6 +82,7 @@ export const subjects = {
       { id: 'calculus', label: '미적분' },
       { id: 'geometry', label: '기하' },
     ],
+    frontRange: { from: 1, to: 15 },
     compareGroups: 5,
     enabled: true,
   },
