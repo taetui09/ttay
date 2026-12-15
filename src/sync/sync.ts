@@ -9,10 +9,10 @@ export interface SyncConfig {
   key: string;
 }
 // 앱에 넣어 둔 서버 주소 (공개 키라 저장소에 있어도 된다: 읽기·쓰기는 행 보안 정책으로 본인 것만)
-const BUILT_IN: SyncConfig | null =
-  import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
-    ? { url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY }
-    : null;
+const BUILT_IN: SyncConfig = {
+  url: import.meta.env.VITE_SUPABASE_URL || 'https://greataxnjrtmlxlqpacq.supabase.co',
+  key: import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_IuagfwWhcWehSKQLXUt0yg_DJ84iOVx',
+};
 const CFG_KEY = 'ttay.sync.config';
 const CURSOR_KEY = 'ttay.sync.cursor';
 const UPLOADED_KEY = 'ttay.sync.uploaded';
