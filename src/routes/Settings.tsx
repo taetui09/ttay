@@ -1,7 +1,6 @@
 // 설정 (SPEC 3-5): 기준 시간 편집, JSON 내보내기·가져오기, 데이터 전체 삭제, 저장소 상태
 import { forceRefresh } from '../pwa/update';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { db, defaultReferenceTimes, getReferenceTimes, requestPersistentStorage } from '../db/db';
 import type { ReferenceTimes } from '../db/types';
 import { enabledSubjects, type Points } from '../config/subjects';
@@ -79,7 +78,6 @@ export default function Settings() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>설정</h1>
       </header>
 

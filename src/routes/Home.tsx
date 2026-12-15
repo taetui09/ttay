@@ -38,42 +38,49 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="dark-page">
-      <header className="page-header">
-        <h1>기출타임 <small className="muted h-sub">기출 시간배분 점검</small></h1>
-      </header>
-      <nav className="home-actions">
-        <Link to="/ebsi" className="big-btn">EBSi 기출 찾기</Link>
-        <Link to="/exams/new" className="big-btn ghost">+ 내 PDF 가져오기</Link>
-        <Link to="/records" className="big-btn ghost">기록 보기</Link>
-        <Link to="/settings" className="big-btn ghost">설정</Link>
-      </nav>
-
-      <section className="exam-grid">
-        {cards === null ? null : cards.length === 0 ? (
-          <p className="muted">등록된 시험지가 없습니다. [EBSi 기출 찾기]에서 시험지 링크로 바로 가져올 수 있습니다.</p>
-        ) : (
-          cards.map((c) => (
-            <Link key={c.id} to={`/exams/${c.id}`} className="exam-card">
-              <span className="chip">{levelLabel(c.level)} {getSubject(c.subject)?.label ?? c.subject}</span>
-              <strong>{c.title}</strong>
-              <span className="card-meta">
-                <span className="muted">응시 {c.attempts}회</span>
-                {c.last && (
-                  <span className="card-score">
-                    {c.last.score != null ? `${c.last.score}점 · ` : ''}{fmt(c.last.ms)}
-                  </span>
-                )}
-              </span>
-              {c.ongoing && <span className="warn small">응시 중 — 이어서 풀 수 있음</span>}
-            </Link>
-          ))
-        )}
+    <div className="dark-page home">
+      <section className="home-lede">
+        <h1>오늘 풀 기출을 고르세요.</h1>
+        <p className="lede">펜으로 풀면 문항마다 쓴 시간이 표로 남습니다.</p>
+        <nav className="home-actions">
+          <Link to="/ebsi" className="big-btn">EBSi에서 가져오기</Link>
+          <Link to="/exams/new" className="big-btn ghost">내 PDF</Link>
+        </nav>
+        <p className="home-foot small">
+          <Link to="/take/sandbox" className="text-link">필기 테스트 (Pencil 입력 진단)</Link>
+        </p>
       </section>
 
-      <section className="dev-box">
-        <h2>점검용</h2>
-        <Link to="/take/sandbox" className="big-btn ghost">✎ 필기 테스트 (Pencil 입력 진단)</Link>
+      <section className="sheet">
+        <header className="sheet-head">
+          <h2>내 시험지</h2>
+          {cards && <span className="count">{cards.length}</span>}
+        </header>
+        {cards === null ? null : cards.length === 0 ? (
+          <p className="muted sheet-empty">등록된 시험지가 없습니다. [EBSi에서 가져오기]에서 시험지 링크로 바로 가져올 수 있습니다.</p>
+        ) : (
+          <ul className="rows">
+            {cards.map((c) => (
+              <li key={c.id}>
+                <Link to={`/exams/${c.id}`} className="row">
+                  <span className="row-meta">{levelLabel(c.level)} {getSubject(c.subject)?.label ?? c.subject}</span>
+                  <strong className="row-title">{c.title}</strong>
+                  {c.ongoing ? (
+                    <span className="row-state">응시 중</span>
+                  ) : c.last ? (
+                    <span className="row-nums">
+                      <span className="muted">{c.attempts}회</span>
+                      {c.last.score != null && <span>{c.last.score}점</span>}
+                      <span>{fmt(c.last.ms)}</span>
+                    </span>
+                  ) : (
+                    <span className="row-state">아직 풀지 않음</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

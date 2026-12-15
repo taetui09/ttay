@@ -22,8 +22,8 @@ export default defineConfig({
         lang: 'ko',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#111318',
-        theme_color: '#111318',
+        background_color: '#f8f9fb',
+        theme_color: '#f8f9fb',
         start_url: base,
         scope: base,
         icons: [

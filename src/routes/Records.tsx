@@ -26,7 +26,6 @@ export default function Records() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>기록</h1>
       </header>
       <div className="seg" style={{ marginBottom: 14 }}>

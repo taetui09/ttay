@@ -4,6 +4,7 @@ import Home from './routes/Home';
 import Placeholder from './routes/Placeholder';
 import Settings from './routes/Settings';
 import { ErrorBanner, ErrorBoundary } from './ui/errors';
+import TopBar from './ui/TopBar';
 
 const Sandbox = lazy(() => import('./routes/Sandbox'));
 const Register = lazy(() => import('./routes/Register'));
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <ErrorBanner />
+      <TopBar />
       <ErrorBoundary>
       <Suspense fallback={<div className="dark-page muted">불러오는 중…</div>}>
         <Routes>

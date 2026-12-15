@@ -1,4 +1,4 @@
-// 리포트 차트 (직접 그린 SVG, SPEC 2장). 다크 배경 고대비.
+// 리포트 차트 (직접 그린 SVG, SPEC 2장). v2: 흰 종이 배경 고대비.
 // 색: O/X/미채점은 상태색(+ 범례·표), 타임라인 대상 4종은 검증한 범주색(docs/DECISIONS.md).
 import { useState } from 'react';
 import type { QuestionStat, SetStat } from '../engine/metrics';
@@ -14,10 +14,13 @@ export const C = {
   review: '#00a888',
   marking: '#9887ef',
   unclassified: '#5b6270',
-  grid: '#2c313c',
-  axis: '#9aa3b2',
-  text: '#eef0f4',
-  ref: '#eef0f4',
+  grid: '#e2e5eb',
+  axis: '#5d6680',
+  text: '#1e2a4a',
+  ref: '#1e2a4a',
+  avg: '#f2b600',
+  cursor: '#d8402a',
+  paper: '#ffffff',
 };
 
 export const fmt = (ms: number) => {
@@ -78,7 +81,7 @@ export function QuestionBars({ qs, selected, onSelect }: { qs: QuestionStat[]; s
             {h1 > 0 && <path d={roundTop(x, base - h1, bw, h1, h2 > 1 ? 0 : 4)} fill={col} />}
             {h2 > 1 && <path d={roundTop(x, base - h1 - h2, bw, h2 - (h1 > 0 ? 2 : 0), 4)} fill={col} opacity={0.45} />}
             <line x1={x - 3} x2={x + bw + 3} y1={y(q.refMs)} y2={y(q.refMs)} stroke={C.ref} strokeWidth={2} strokeDasharray="3 3" />
-            {q.myAvgMs != null && <path d={`M${cx} ${y(q.myAvgMs) - 5}l5 5-5 5-5-5z`} fill="#ffd400" stroke="#1b1e26" strokeWidth={1.5} />}
+            {q.myAvgMs != null && <path d={`M${cx} ${y(q.myAvgMs) - 5}l5 5-5 5-5-5z`} fill={C.avg} stroke={C.text} strokeWidth={1.5} />}
             {(q.no % labelEvery === 0 || q.no === 1 || sel) && (
               <text x={cx} y={H - 8} textAnchor="middle" className={`tick ${sel ? 'sel' : ''}`}>{q.no}</text>
             )}
@@ -206,7 +209,7 @@ export function TimelineChart({
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="풀이 타임라인" onPointerDown={pick}>
       <defs>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#eef0f4" strokeWidth="1.5" opacity="0.5" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke={C.paper} strokeWidth="1.5" opacity="0.7" />
         </pattern>
       </defs>
       {ticks.map((m) => (
@@ -250,7 +253,7 @@ export function TimelineChart({
       })}
       {/* 대상이 바뀌는 곳에 2px 틈 */}
       {segments.map((s, i) =>
-        i > 0 && segments[i - 1].target !== s.target ? <line key={`g${i}`} x1={x(s.t0)} x2={x(s.t0)} y1={bandY} y2={bandY + bandH} stroke="#1b1e26" strokeWidth={2} /> : null,
+        i > 0 && segments[i - 1].target !== s.target ? <line key={`g${i}`} x1={x(s.t0)} x2={x(s.t0)} y1={bandY} y2={bandY + bandH} stroke={C.paper} strokeWidth={2} /> : null,
       )}
       {totalMs > limitMs && (
         <>
@@ -258,7 +261,7 @@ export function TimelineChart({
           <line x1={x(limitMs)} x2={x(limitMs)} y1={top} y2={bandY + bandH} stroke={C.wrong} strokeWidth={2} strokeDasharray="4 3" />
         </>
       )}
-      {cursor != null && <line x1={x(cursor)} x2={x(cursor)} y1={top} y2={bandY + bandH} stroke="#ffd400" strokeWidth={2} />}
+      {cursor != null && <line x1={x(cursor)} x2={x(cursor)} y1={top} y2={bandY + bandH} stroke={C.cursor} strokeWidth={2} />}
     </svg>
   );
 }

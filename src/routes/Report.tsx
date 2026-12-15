@@ -120,7 +120,6 @@ export default function Report() {
   return (
     <div className="dark-page report">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <div>
           <h1>{exam.title}</h1>
           <div className="muted small">{levelLabel(exam.level)} {subject.label} · {date}{session.abandoned && ' · 중간에 끝낸 기록'}</div>
@@ -198,7 +197,7 @@ export default function Report() {
             { color: C.ungraded, label: '미채점' },
             ...(korean ? [{ color: C.ungraded, label: '지문 읽기 몫', faded: true }] : []),
             { color: C.ref, label: '기준 시간', dashed: true },
-            ...(myAverage ? [{ color: '#ffd400', label: '내 평균', diamond: true }] : []),
+            ...(myAverage ? [{ color: C.avg, label: '내 평균', diamond: true }] : []),
           ]}
         />
         <QuestionBars qs={qs} selected={selected} onSelect={(no) => setSelected(no === selected ? null : no)} />
@@ -226,7 +225,7 @@ export default function Report() {
             </thead>
             <tbody>
               {qs.map((q) => (
-                <tr key={q.no} onClick={() => setSelected(q.no)}>
+                <tr key={q.no} className={q.ms > q.refMs + 30_000 ? 'over' : undefined} onClick={() => setSelected(q.no)}>
                   <td>{q.no}</td><td>{q.points}</td><td>{fmt(q.ms)}</td>{korean && <td>{q.passageMs ? fmt(q.passageMs) : ''}</td>}<td>{fmt(q.refMs)}</td>
                   {myAverage && <td>{q.myAvgMs != null ? fmt(q.myAvgMs) : ''}</td>}
                   <td>{q.visits}</td><td>{q.answer ?? '–'}</td><td>{q.correct == null ? '' : q.correct ? 'O' : 'X'}</td><td>{marks[q.no] ? MARK_LABEL[marks[q.no]] : ''}</td>

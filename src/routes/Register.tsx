@@ -198,7 +198,6 @@ export default function Register() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>시험지 추가</h1>
       </header>
 

@@ -48,7 +48,6 @@ export default function EbsiPage() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>EBSi 기출 찾기</h1>
       </header>
 

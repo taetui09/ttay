@@ -36,7 +36,6 @@ export default function ExamDetail() {
     return (
       <div className="dark-page">
         <p>시험지를 찾을 수 없습니다.</p>
-        <Link to="/" className="bar-btn">‹ 홈</Link>
       </div>
     );
 
@@ -57,7 +56,6 @@ export default function ExamDetail() {
   return (
     <div className="dark-page">
       <header className="page-header">
-        <Link to="/" className="bar-btn">‹ 홈</Link>
         <h1>{exam.title}</h1>
       </header>
       <dl className="kv">
