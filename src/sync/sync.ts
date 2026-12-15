@@ -140,6 +140,20 @@ const setUploaded = (s: Set<string>) => localStorage.setItem(UPLOADED_KEY, JSON.
 /** EBSi 원문 주소가 있으면 서버에 PDF를 두지 않는다 */
 export const needsPdfUpload = (e: Exam) => !e.source?.questionUrl && e.pdf.size > 0;
 
+/** 서버 오류를 원인과 할 일이 보이는 문장으로. 원문은 괄호에 남긴다. */
+export function syncErrorText(what: string, raw: string): string {
+  const m = raw.toLowerCase();
+  let hint = '';
+  if (/could not find the table|schema cache|does not exist|relation .* does not exist|42p01|pgrst205/.test(m))
+    hint = '서버에 기록 표(records)가 없습니다. Supabase → SQL Editor에 docs/supabase.sql 내용을 붙여넣고 Run 하세요.';
+  else if (/column .* does not exist|42703/.test(m)) hint = '서버의 기록 표 모양이 다릅니다. docs/supabase.sql을 다시 Run 하세요.';
+  else if (/row-level security|violates row|42501|permission denied/.test(m)) hint = '서버의 접근 규칙(RLS 정책)이 없습니다. docs/supabase.sql을 다시 Run 하세요.';
+  else if (/jwt|invalid api key|apikey|401/.test(m)) hint = '로그인이 만료됐거나 서버 키가 맞지 않습니다. 로그아웃 후 다시 로그인하세요.';
+  else if (/load failed|failed to fetch|network/.test(m)) hint = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.';
+  else if (/bucket not found/.test(m)) hint = 'PDF 파일함(pdfs)이 없습니다. docs/supabase.sql을 다시 Run 하세요.';
+  return `${what} 실패: ${hint || '알 수 없는 오류'} (${raw})`;
+}
+
 async function push(c: SupabaseClient, uid: string) {
   const keys = dirtyKeys();
   if (!keys.length) return;
@@ -154,7 +168,7 @@ async function push(c: SupabaseClient, uid: string) {
         const e = await db.exams.get(id);
         if (e && needsPdfUpload(e) && !up.has(id)) {
           const { error } = await c.storage.from(BUCKET).upload(`${uid}/${id}.pdf`, e.pdf, { upsert: true, contentType: 'application/pdf' });
-          if (error) throw new Error(`PDF 올리기 실패: ${error.message}`);
+          if (error) throw new Error(syncErrorText('PDF 올리기', error.message));
           up.add(id);
           setUploaded(up);
         }
@@ -168,7 +182,7 @@ async function push(c: SupabaseClient, uid: string) {
       }
     }
     const { error } = await c.from(TABLE).upsert(rows.map((r) => ({ ...r, user_id: uid })), { onConflict: 'user_id,kind,id' });
-    if (error) throw new Error(`기록 올리기 실패: ${error.message}`);
+    if (error) throw new Error(syncErrorText('기록 올리기', error.message));
     clearDirty(batch);
   }
 }
@@ -178,7 +192,7 @@ async function pull(c: SupabaseClient) {
   for (;;) {
     // 같은 시각에 쓴 행을 놓치지 않도록 이상(gte)으로 받고 중복은 그냥 다시 쓴다
     const { data, error } = await c.from(TABLE).select('kind,id,data,deleted,updated_at').gte('updated_at', cursor).order('updated_at').limit(200);
-    if (error) throw new Error(`기록 받기 실패: ${error.message}`);
+    if (error) throw new Error(syncErrorText('기록 받기', error.message));
     const rows = (data ?? []) as Row[];
     const dirty = new Set(dirtyKeys());
     await applyingFromServer(async () => {
@@ -229,7 +243,8 @@ export function syncNow(): Promise<void> {
       await pull(c);
       status.lastSync = Date.now();
     } catch (e) {
-      status.error = (e as Error).message;
+      const msg = (e as Error).message;
+      status.error = msg.includes('실패') ? msg : syncErrorText('동기화', msg);
     } finally {
       status.busy = false;
       running = null;

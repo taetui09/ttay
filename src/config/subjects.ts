@@ -62,6 +62,8 @@ export interface SubjectDef {
   common: { questionType: (no: number) => QuestionType; areas?: AreaDef[] };
   /** v1에서 쓰지 않는 과목은 false */
   enabled: boolean;
+  /** 학교 기출 등: 시험 시간·문항 수·배점을 사용자가 정한다. 기준 시간은 배점 비율로 나눈다. */
+  custom?: boolean;
 }
 
 export const subjects = {
@@ -167,6 +169,26 @@ export const subjects = {
     compareGroups: 'areas',
     common: { questionType: () => 'choice' },
     enabled: true,
+  },
+  // 학교 기출·기타: 시험 시간·문항 수를 시험지마다 정한다 (기본 50분·25문항). 배점은 자유(3.5점 등).
+  school: {
+    id: 'school',
+    label: '학교 기출·기타',
+    timeLimitMin: 50,
+    questionCount: 25,
+    period: 0,
+    defaultPoints: 4,
+    pointValues: [3, 4, 5],
+    fullScore: 100,
+    keywords: [],
+    questionType: () => 'choice',
+    hasPassageSets: false,
+    electiveRange: null,
+    electives: [],
+    compareGroups: 5,
+    common: { questionType: () => 'choice' },
+    enabled: true,
+    custom: true,
   },
 } satisfies Record<string, SubjectDef>;
 

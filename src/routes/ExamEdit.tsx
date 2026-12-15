@@ -82,7 +82,7 @@ export default function ExamEdit({ mode }: { mode: 'regions' | 'answers' }) {
         )
       ) : questions ? (
         <div className="light-scroll">
-          <AnswerPointsEditor pointValues={subject?.pointValues} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
+          <AnswerPointsEditor pointValues={subject?.pointValues} freePoints={!!subject?.custom} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
         </div>
       ) : null}
     </div>

@@ -89,7 +89,7 @@ export default function Settings() {
         <h2>기준 시간 (분)</h2>
         {ref && (
           <>
-            {enabledSubjects.map((s) => (
+            {enabledSubjects.filter((s) => !s.custom).map((s) => (
               <div key={s.id} style={{ marginBottom: 14 }}>
                 <div className="muted small" style={{ marginBottom: 6 }}>{s.label}</div>
                 <div className="ref-grid">

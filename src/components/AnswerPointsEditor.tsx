@@ -10,6 +10,8 @@ interface Props {
   onChange: (questions: Question[], answerKey: Record<number, number>) => void;
   /** 과목의 배점 목록 (기본 2·3·4) */
   pointValues?: Points[];
+  /** 학교 기출 등: 배점을 숫자로 직접 넣는다 (3.5점 등) */
+  freePoints?: boolean;
 }
 
 const nextPoints = (p: Points, values: Points[]): Points => values[(values.indexOf(p) + 1) % values.length] ?? values[0];
@@ -24,7 +26,7 @@ export function parseChoiceString(s: string, choiceNos: number[]): Record<number
   return out;
 }
 
-export function AnswerPointsEditor({ questions, answerKey, onChange, pointValues = [2, 3, 4] }: Props) {
+export function AnswerPointsEditor({ questions, answerKey, onChange, pointValues = [2, 3, 4], freePoints }: Props) {
   const sorted = [...questions].sort((a, b) => a.no - b.no);
   const choiceNos = sorted.filter((q) => q.type === 'choice').map((q) => q.no);
   // 저장된 정답이 있으면 앞에서부터 이어지는 부분만 문자열로 보여준다 (칸에서 고친 값은 칸이 우선).
@@ -37,7 +39,7 @@ export function AnswerPointsEditor({ questions, answerKey, onChange, pointValues
     return s;
   });
 
-  const total = sorted.reduce((a, q) => a + q.points, 0);
+  const total = Math.round(sorted.reduce((a, q) => a + q.points, 0) * 100) / 100;
   const answered = sorted.filter((q) => answerKey[q.no] != null).length;
 
   const setAnswer = (no: number, v: number | null) => {
@@ -70,19 +72,34 @@ export function AnswerPointsEditor({ questions, answerKey, onChange, pointValues
       </label>
       <p className="muted small">
         정답 {answered}/{sorted.length} · 객관식 {choiceNos.length} · 단답 {sorted.length - choiceNos.length} · 배점 합 <strong className={total === 100 ? 'ok' : 'warn'}>{total}점</strong>
-        {total !== 100 && ' (100점이 아니면 배점을 확인하세요)'} · 배점 칸을 탭하면 2→3→4점, 오른쪽 '객/단'을 탭하면 객관식↔단답형으로 바뀝니다.
+        {total !== 100 && ' (100점이 아니면 배점을 확인하세요)'} · {freePoints ? '배점 칸에 숫자를 직접 넣습니다(3.5 등),' : '배점 칸을 탭하면 2→3→4점,'} 오른쪽 '객/단'을 탭하면 객관식↔단답형으로 바뀝니다.
       </p>
       <div className="answer-grid">
         {sorted.map((q) => (
           <div key={q.no} className="answer-cell">
             <span className="no">{q.no}</span>
-            <button
-              className={`pts p${Math.max(0, pointValues.indexOf(q.points)) + 2}`}
-              aria-label={`${q.no}번 배점 ${q.points}점`}
-              onClick={() => onChange(questions.map((x) => (x.no === q.no ? { ...x, points: nextPoints(x.points, pointValues) } : x)), answerKey)}
-            >
-              {q.points}점
-            </button>
+            {freePoints ? (
+              <input
+                key={`${q.no}:${q.points}`}
+                className="pts"
+                inputMode="decimal"
+                aria-label={`${q.no}번 배점`}
+                defaultValue={String(q.points)}
+                onBlur={(e) => {
+                  const v = Math.round(Number(e.target.value) * 100) / 100;
+                  if (!(v > 0 && v <= 100)) return void (e.target.value = String(q.points));
+                  if (v !== q.points) onChange(questions.map((x) => (x.no === q.no ? { ...x, points: v } : x)), answerKey);
+                }}
+              />
+            ) : (
+              <button
+                className={`pts p${Math.max(0, pointValues.indexOf(q.points)) + 2}`}
+                aria-label={`${q.no}번 배점 ${q.points}점`}
+                onClick={() => onChange(questions.map((x) => (x.no === q.no ? { ...x, points: nextPoints(x.points, pointValues) } : x)), answerKey)}
+              >
+                {q.points}점
+              </button>
+            )}
             {q.type === 'choice' ? (
               <button
                 className="ans"

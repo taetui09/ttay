@@ -30,6 +30,9 @@ export default function Register() {
   const [sets, setSets] = useState<PassageSet[]>([]);
   const [answerKey, setAnswerKey] = useState<Record<number, number>>({});
   const [saving, setSaving] = useState(false);
+  // 학교 기출·기타: 시험 시간·문항 수를 직접 정한다
+  const [customMin, setCustomMin] = useState('50');
+  const [customCount, setCustomCount] = useState('25');
   // EBSi 원문 링크로 들어온 경우 (/exams/new?src=…)
   const [params] = useSearchParams();
   const srcParam = params.get('src') ?? '';
@@ -62,7 +65,13 @@ export default function Register() {
   const baseSubject = subjectId ? subjectFor(subjectId, format) : undefined;
   // 인식 결과가 2015 개정 고1 통합사회·과학(20문항)처럼 다른 판이면 그 문항 수·배점으로 본다.
   const edition = baseSubject ? detectEdition(baseSubject, questions) : undefined;
-  const subject = baseSubject && edition ? withQuestionCount(baseSubject, edition) : baseSubject;
+  const custom = !!baseSubject?.custom;
+  const cMin = Math.round(Number(customMin));
+  const cCount = Math.round(Number(customCount));
+  const customOk = !custom || (cMin >= 1 && cMin <= 300 && cCount >= 1 && cCount <= 100);
+  const subject = baseSubject && custom
+    ? { ...withQuestionCount(baseSubject, customOk ? cCount : baseSubject.questionCount), timeLimitMin: customOk ? cMin : baseSubject.timeLimitMin }
+    : baseSubject && edition ? withQuestionCount(baseSubject, edition) : baseSubject;
   const found = prep && subject ? electivesInPdf(prep, subject) : [];
   // 텍스트로 선택과목을 찾았으면 그중에서 고르게 하고, 스캔 PDF면 '없음'도 허용
   const electiveOptions = subject ? subject.electives.filter((e) => !prep?.hasText || found.includes(e.id)) : [];
@@ -87,14 +96,14 @@ export default function Register() {
     }
   };
 
-  const canDetect = !!prep && !!subject && title.trim() !== '' && (!needElective || elective !== null);
+  const canDetect = !!prep && !!subject && customOk && title.trim() !== '' && (!needElective || elective !== null);
 
   const detect = async () => {
     if (!prep || !subject) return;
     setStep('detecting');
     setError('');
     try {
-      const { result, method } = await runDetection(prep, baseSubject ?? subject, elective || undefined, setProgress);
+      const { result, method } = await runDetection(prep, custom ? subject : (baseSubject ?? subject), elective || undefined, setProgress);
       setMethod(method);
       setPages(result.pages);
       setQuestions(result.questions);
@@ -133,7 +142,7 @@ export default function Register() {
         elective: elective || undefined,
         level,
         format,
-        questionCount: edition,
+        questionCount: custom ? subject.questionCount : edition,
         createdAt: Date.now(),
         pdf: new Blob([await prep.file.arrayBuffer()], { type: 'application/pdf' }),
         pageCount: prep.pageSizes.length,
@@ -188,7 +197,7 @@ export default function Register() {
           />
         ) : (
           <div className="light-scroll">
-            <AnswerPointsEditor pointValues={subject?.pointValues} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
+            <AnswerPointsEditor pointValues={subject?.pointValues} freePoints={custom} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
           </div>
         )}
       </div>
@@ -245,11 +254,28 @@ export default function Register() {
             <div className="seg">
               {enabledSubjects.map((s) => (
                 <button key={s.id} className={subjectId === s.id ? 'active' : ''} onClick={() => { setSubjectId(s.id as SubjectId); setElective(null); if (!hasFormat(s.id)) setFormat('common'); }}>
-                  {s.label} <small>{s.timeLimitMin}분 · {s.questionCount}문항</small>
+                  {s.label} <small>{s.custom ? '시간·문항 수 직접' : `${s.timeLimitMin}분 · ${s.questionCount}문항`}</small>
                 </button>
               ))}
             </div>
           </div>
+
+          {custom && (
+            <div className="field">
+              <span>시험 시간·문항 수 <small className="muted">(학교 시험지에 맞게. 시험지 상세에서 시간은 나중에 바꿀 수 있음)</small></span>
+              <div className="area-edit">
+                <label className="num-field">
+                  시험 시간(분)
+                  <input type="number" inputMode="numeric" min={1} max={300} value={customMin} onChange={(e) => setCustomMin(e.target.value)} />
+                </label>
+                <label className="num-field">
+                  문항 수
+                  <input type="number" inputMode="numeric" min={1} max={100} value={customCount} onChange={(e) => setCustomCount(e.target.value)} />
+                </label>
+              </div>
+              {!customOk && <p className="error small">시험 시간은 1~300분, 문항 수는 1~100개로 넣어 주세요.</p>}
+            </div>
+          )}
 
           <div className="field">
             <span>③ 학년{(!subjectId || hasFormat(subjectId)) && ' · 형식'} <small className="muted">(PDF 첫 페이지로 자동 선택, 바꿀 수 있음)</small></span>

@@ -45,6 +45,7 @@ export function analyze(session: Session, exam: Exam, reference: ReferenceTimes,
     frontRange: subject?.frontRange,
     timeLimitMs: session.timeLimitMs,
     myAverage,
+    refByPointShare: !!subject?.custom,
   });
   return { timeline, metrics };
 }

@@ -49,6 +49,8 @@ const NUM_RE = /^(\d{1,2})\.(?:\s|$)/;
 const NUM_RE_OCR = /^(\d{1,2})[.,·](?:\s|$)/;
 const SET_RE = /^\[\s*(\d+)\s*[～~∼\-–]\s*(\d+)\s*\]/;
 const POINTS_RE = /\[\s*(1\.5|2\.5|[234])\s*점\s*\]/;
+/** 학교 기출: [3.5점], (4.2점) 등 아무 배점 */
+const FREE_POINTS_RE = /[[(［（]\s*(\d{1,2}(?:\.\d{1,2})?)\s*점\s*[\])］）]/;
 
 /**
  * 머리말 제목인가: 큰 글자이면서 한글이 2자 이상("수학 영역", "제 2 교시", "(기하)")이거나 큰 쪽 번호.
@@ -273,7 +275,7 @@ export function detectRegions(pages: PageText[], opts: DetectOptions): DetectRes
         .filter((ln) => ln.y >= r.y - 0.001 && ln.y < y1)
         .map((ln) => ln.text)
         .join(' ');
-      const pm = POINTS_RE.exec(text);
+      const pm = (subject.custom ? FREE_POINTS_RE : POINTS_RE).exec(text);
       questions.push({
         no: a.no,
         page,

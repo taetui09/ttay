@@ -26,6 +26,8 @@ export interface MetricsInput {
   timeLimitMs: number;
   /** 같은 번호의 내 평균(ms). 기록이 3회 이상일 때만 */
   myAverage?: Record<number, number>;
+  /** 학교 기출 등: 문항 기준 시간 = 제한시간 × 배점 비율 */
+  refByPointShare?: boolean;
 }
 
 export interface QuestionStat {
@@ -136,6 +138,7 @@ export function computeMetrics(tl: Timeline, input: MetricsInput): Metrics {
   const setMs = new Map(sets.map((s) => [s.id, s.ms]));
 
   const hasKey = !!input.answerKey && Object.keys(input.answerKey).length > 0;
+  const pointSum = input.questions.reduce((a, q) => a + q.points, 0);
   const questions: QuestionStat[] = [...input.questions]
     .sort((a, b) => a.no - b.no)
     .map((q) => {
@@ -155,7 +158,7 @@ export function computeMetrics(tl: Timeline, input: MetricsInput): Metrics {
         firstT: firstT.get(k) ?? null,
         answer,
         correct: hasKey && key != null ? answer === key : null,
-        refMs: refMinutes(input.reference, input.subject, q.points) * 60_000,
+        refMs: input.refByPointShare ? (input.timeLimitMs * q.points) / (pointSum || 1) : refMinutes(input.reference, input.subject, q.points) * 60_000,
         myAvgMs: input.myAverage?.[q.no],
       };
     });

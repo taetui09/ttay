@@ -19,6 +19,8 @@ export default function ExamDetail() {
   const [sums, setSums] = useState<SessionSummary[]>([]);
   const [areas, setAreas] = useState<AreaDef[] | null>(null);
   const [areaMsg, setAreaMsg] = useState('');
+  const [minInput, setMinInput] = useState<string | null>(null);
+  const [minMsg, setMinMsg] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -87,6 +89,35 @@ export default function ExamDetail() {
         <Link to={`/exams/${exam.id}/regions`} className="big-btn ghost">문항 영역 다시 편집</Link>
         <button className="big-btn ghost danger" onClick={remove}>삭제</button>
       </nav>
+
+      {subject.custom && (
+        <section className="settings-section">
+          <h2>시험 시간</h2>
+          <div className="area-edit">
+            <label className="num-field">
+              제한시간(분)
+              <input type="number" inputMode="numeric" min={1} max={300} value={minInput ?? String(exam.timeLimitMin)} onChange={(e) => { setMinInput(e.target.value); setMinMsg(''); }} />
+            </label>
+            <button
+              className="big-btn ghost"
+              onClick={async () => {
+                const v = Math.round(Number(minInput ?? exam.timeLimitMin));
+                if (!(v >= 1 && v <= 300)) return setMinMsg('1~300분으로 넣어 주세요.');
+                await db.exams.update(exam.id, { timeLimitMin: v });
+                setExam({ ...exam, timeLimitMin: v });
+                setMinInput(null);
+                setMinMsg('저장했습니다. 다음 응시부터 이 시간으로 잽니다.');
+              }}
+            >
+              저장
+            </button>
+          </div>
+          <p className="muted small">
+            {subject.questionCount}문항 · 문항별 기준 시간은 제한시간을 배점 비율로 나눈 값입니다.
+            {minMsg && <span className={minMsg.startsWith('저장') ? 'ok' : 'error'}> {minMsg}</span>}
+          </p>
+        </section>
+      )}
 
       <SourceSection exam={exam} onChange={(patch) => setExam({ ...exam, ...patch })} />
 
