@@ -606,3 +606,6 @@ b, strong { font-weight: 700; }
 .dev-box h2 { font-size: 14px; color: var(--muted); font-weight: 500; }
 .cut-capture { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .answer-cell input.pts { width: 100%; min-width: 0; text-align: center; padding: 0; cursor: text; }
+/* 기록: 과목 줄과 학년 줄을 나눈다 */
+.filter-rows { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.filter-rows .seg + .seg { padding-top: 12px; border-top: 1px solid var(--line); }

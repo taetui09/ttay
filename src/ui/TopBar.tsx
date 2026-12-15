@@ -1,4 +1,4 @@
-// 상단 바 (v2): 워드마크 + 시험지·기록·EBSi·설정. 응시·영역 편집·원문 보기처럼 화면 전체를 쓰는 곳에서는 숨긴다.
+// 상단 바 (v2): 워드마크 '기출타임' + 시험지·기록·EBSi·설정. 응시·영역 편집·원문 보기처럼 화면 전체를 쓰는 곳에서는 숨긴다.
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
 const FULLSCREEN = [/^\/take\//, /^\/exams\/[^/]+\/(regions|answers)$/, /^\/view$/];
@@ -18,7 +18,7 @@ export default function TopBar() {
   return (
     <header className="appbar">
       <Link to="/" className="wordmark">
-        기출타임 <b>{new Date().getFullYear()}</b>
+        기출타임
       </Link>
       <nav aria-label="주 메뉴">
         {NAV.map((n) => (

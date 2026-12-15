@@ -28,14 +28,17 @@ export default function Records() {
       <header className="page-header">
         <h1>기록</h1>
       </header>
-      <div className="seg" style={{ marginBottom: 14 }}>
-        {[['all', '전체'], ...enabledSubjects.map((x) => [x.id, x.label])].map(([k, l]) => (
-          <button key={k} className={filter === k ? 'active' : ''} onClick={() => setFilter(k)}>{l}</button>
-        ))}
-        <span className="seg-gap" />
-        {[0, 1, 2, 3].map((l) => (
-          <button key={l} className={lv === l ? 'active' : ''} onClick={() => setLv(l)}>{l ? `고${l}` : '전 학년'}</button>
-        ))}
+      <div className="filter-rows">
+        <div className="seg" role="group" aria-label="과목">
+          {[['all', '전체 과목'], ...enabledSubjects.map((x) => [x.id, x.label])].map(([k, l]) => (
+            <button key={k} className={filter === k ? 'active' : ''} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
+          ))}
+        </div>
+        <div className="seg" role="group" aria-label="학년">
+          {[0, 1, 2, 3].map((l) => (
+            <button key={l} className={lv === l ? 'active' : ''} aria-pressed={lv === l} onClick={() => setLv(l)}>{l ? `고${l}` : '전 학년'}</button>
+          ))}
+        </div>
       </div>
       {list === null ? (
         <p className="muted">불러오는 중…</p>
