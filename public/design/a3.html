@@ -1,0 +1,95 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=1180">
+<title>기출타임 시안 A-3 · 칠판</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Noto+Serif+KR:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · comp A · theme: almanac (dealt 1/3, seed ipad-pdf-9336·0e4d2daa·2026-12-15·r0) · shape: app screen · signature: 문항별 시간을 조석표처럼 한 장의 표로 */
+/* critique: 카드 격자 대신 표가 주인공. 초과 문항만 마젠타 한 줄. */
+:root{--paper:oklch(27% .03 165);--paper-2:oklch(31% .032 165);--sheet:oklch(23% .028 165);--ink:oklch(94% .01 100);--ink-2:oklch(86% .012 100);--muted:oklch(72% .02 140);--rule:oklch(38% .03 165);--rule-2:oklch(80% .02 120);--accent:oklch(88% .13 95);--accent-tint:oklch(36% .06 95);--accent-ink:oklch(22% .03 165);--focus:oklch(88% .13 95);--night:oklch(20% .025 165);--font-head:"Hanken Grotesk","IBM Plex Sans KR",sans-serif;--font-body:"Newsreader","Noto Serif KR",serif;--font-num:"IBM Plex Mono",monospace}
+html,body{overflow-x:clip;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+:where(a,button,input,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+h1,h2,h3{overflow-wrap:break-word;min-width:0;margin:0}
+.board{width:1180px;height:820px;margin:0 auto 40px;position:relative;overflow:hidden}
+.cap{max-width:1180px;margin:24px auto 10px;font:15px/1.4 var(--font-body);color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--font-body)}
+.board{background:var(--paper);border:1px solid var(--rule)}
+.bar{display:flex;align-items:baseline;gap:28px;padding:18px 40px;border-bottom:2px solid var(--ink)}
+.bar .word{font:600 22px/1 var(--font-head);letter-spacing:-.02em}
+.bar .word b{color:var(--accent);font-weight:600}
+.bar nav{margin-left:auto;display:flex;gap:26px;font:500 16px var(--font-head)}
+.bar nav a{color:var(--ink);text-decoration:none}
+.bar nav a[aria-current]{border-bottom:2px solid var(--accent)}
+.home .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;padding:40px}
+.home h1{font:600 52px/1.05 var(--font-head);letter-spacing:-.03em}
+.home .lede{margin:14px 0 28px;color:var(--ink-2);max-width:30ch}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border:1px solid var(--ink);background:transparent;color:var(--ink);font:500 16px var(--font-head);border-radius:2px;margin-right:8px;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:hover{background:var(--ink);color:var(--paper)}.btn.primary:hover{filter:brightness(.92)}
+.btn:active{transform:translateY(1px)}
+.sheet{background:var(--sheet);border-top:2px solid var(--ink);padding:18px 22px 10px}
+.sheet h2{font:600 20px var(--font-head);display:flex;justify-content:space-between}
+.sheet h2 span{font:400 15px var(--font-num);color:var(--accent)}
+.list{list-style:none;margin:12px 0 0;padding:0}
+.list a{display:grid;grid-template-columns:200px 1fr 70px 70px;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none;min-height:48px}
+.list a:hover{background:var(--paper-2)}
+.list .y{font-size:15px;color:var(--muted)}.list strong{font:600 17px var(--font-head)}
+.list .big{font:500 17px var(--font-num)}.list .num{font-family:var(--font-num);font-size:15px;text-align:right}
+.list .st{grid-column:3/5;text-align:right;color:var(--accent);font-size:15px}
+.foot{position:absolute;left:40px;bottom:22px;font-size:15px;color:var(--muted)}
+.report .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;padding:28px 40px}
+.report h1{font:600 34px/1.1 var(--font-head);letter-spacing:-.02em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0;font-size:16px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-family:var(--font-num)}
+.score{font:500 64px/1 var(--font-num);margin-top:18px}.score small{font-size:22px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--sheet)}
+caption{text-align:left;font:600 18px var(--font-head);padding:12px 14px;border-top:2px solid var(--ink);background:var(--sheet)}
+th,td{padding:4px 12px;border-top:1px solid var(--rule);text-align:left;font-weight:400}
+thead th{color:var(--muted);font-size:14px;border-top:1px solid var(--rule-2)}
+tbody th{font-family:var(--font-num)}
+td.num{font-family:var(--font-num)}.muted{color:var(--muted)}
+tr.over{background:var(--accent-tint);color:var(--accent)}
+.m{font-size:14px}
+.legend{font-size:14px;color:var(--muted);font-style:italic;margin-top:8px}
+tr.over{color:var(--accent)}.btn:hover{background:var(--ink);color:var(--sheet)}
+.board{border-color:var(--rule)}body{background:var(--paper)}</style></head><body>
+<p class="cap">시안 A-3 · 칠판 · 예시 데이터 · 위: 홈 / 아래: 응시 리포트 · 어두운 칠판 녹색 바탕, 분필 흰 글씨, 분필 노랑 하나. 지금의 "홈은 어둡게" 규칙을 지킴.</p>
+<section class="board home" aria-label="홈"><header class="bar"><span class="word">기출타임 <b>2026</b></span><nav><a href="#" aria-current="page">시험지</a><a href="#">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<div class="wrap"><div><h1>오늘 풀 기출을 고르세요.</h1><p class="lede">펜으로 풀면 문항마다 쓴 시간이 표로 남습니다.</p>
+<a class="btn primary" href="#">EBSi에서 가져오기</a><a class="btn" href="#">내 PDF</a></div>
+<div class="sheet"><h2>내 시험지 <span>5</span></h2><ul class="list"><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>통합사회</strong><span class="num big">41점</span><span class="num">27:12</span></a></li><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>한국사</strong><span class="num big">46점</span><span class="num">22:40</span></a></li><li><a href="#"><span class="y">2026학년도 9월 모의평가</span><strong>수학 · 미적분</strong><span class="st">응시 중 · 14번까지</span></a></li><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>통합과학</strong><span class="st">아직 풀지 않음</span></a></li><li><a href="#"><span class="y">2024학년도 10월 고1</span><strong>통합사회 · 2015 개정</strong><span class="num big">38점</span><span class="num">29:05</span></a></li></ul></div></div>
+<p class="foot">예시 데이터입니다.</p></section>
+<section class="board report" aria-label="리포트"><header class="bar"><span class="word">기출타임 <b>2026</b></span><nav><a href="#">시험지</a><a href="#" aria-current="page">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<div class="wrap"><div><h1>2025학년도 10월 고1 통합사회</h1><p class="score num">41<small> / 50</small></p>
+<dl class="kv"><dt>총 시간</dt><dd>27:12 / 30:00</dd><dt>기준보다 오래</dt><dd>5문항</dd><dt>표시한 문항</dt><dd>7, 13, 20</dd></dl>
+<a class="btn primary" href="#">다시 풀기</a><a class="btn" href="#">전체 리플레이</a></div>
+<div style="max-height:740px;overflow:hidden"><table><caption>문항별 시간</caption><thead><tr><th>번호</th><th>배점</th><th>쓴 시간</th><th>기준</th><th>차이</th><th>채점</th><th>표시</th></tr></thead><tbody><tr><th scope="row">1</th><td>1.5점</td><td class="num">0:38</td><td class="num muted">1:00</td><td class="num">−0:22</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">2</th><td>2점</td><td class="num">0:52</td><td class="num muted">1:12</td><td class="num">−0:20</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">3</th><td>2점</td><td class="num">1:01</td><td class="num muted">1:12</td><td class="num">−0:11</td><td>○</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">4</th><td>1.5점</td><td class="num">1:35</td><td class="num muted">1:00</td><td class="num">+0:35</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">5</th><td>1.5점</td><td class="num">0:44</td><td class="num muted">1:00</td><td class="num">−0:16</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">6</th><td>2점</td><td class="num">1:10</td><td class="num muted">1:12</td><td class="num">−0:02</td><td>○</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">7</th><td>2.5점</td><td class="num">2:22</td><td class="num muted">1:30</td><td class="num">+0:52</td><td>×</td><td class="m">다시 보기</td></tr>
+<tr><th scope="row">8</th><td>1.5점</td><td class="num">0:58</td><td class="num muted">1:00</td><td class="num">−0:02</td><td>○</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">9</th><td>2.5점</td><td class="num">2:01</td><td class="num muted">1:30</td><td class="num">+0:31</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">10</th><td>1.5점</td><td class="num">0:49</td><td class="num muted">1:00</td><td class="num">−0:11</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">11</th><td>2점</td><td class="num">1:06</td><td class="num muted">1:12</td><td class="num">−0:06</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">12</th><td>2점</td><td class="num">1:13</td><td class="num muted">1:12</td><td class="num">+0:01</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">13</th><td>2점</td><td class="num">1:28</td><td class="num muted">1:12</td><td class="num">+0:16</td><td>×</td><td class="m">헷갈림</td></tr>
+<tr><th scope="row">14</th><td>2점</td><td class="num">0:57</td><td class="num muted">1:12</td><td class="num">−0:15</td><td>○</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">15</th><td>2.5점</td><td class="num">2:14</td><td class="num muted">1:30</td><td class="num">+0:44</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">16</th><td>2점</td><td class="num">1:09</td><td class="num muted">1:12</td><td class="num">−0:03</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">17</th><td>2.5점</td><td class="num">1:52</td><td class="num muted">1:30</td><td class="num">+0:22</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">18</th><td>1.5점</td><td class="num">0:48</td><td class="num muted">1:00</td><td class="num">−0:12</td><td>○</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">19</th><td>2.5점</td><td class="num">2:09</td><td class="num muted">1:30</td><td class="num">+0:39</td><td>×</td><td class="m"></td></tr>
+<tr class="over"><th scope="row">20</th><td>2.5점</td><td class="num">2:31</td><td class="num muted">1:30</td><td class="num">+1:01</td><td>○</td><td class="m">다시 보기</td></tr>
+<tr><th scope="row">21</th><td>1.5점</td><td class="num">0:40</td><td class="num muted">1:00</td><td class="num">−0:20</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">22</th><td>1.5점</td><td class="num">0:55</td><td class="num muted">1:00</td><td class="num">−0:05</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">23</th><td>2점</td><td class="num">1:20</td><td class="num muted">1:12</td><td class="num">+0:08</td><td>○</td><td class="m"></td></tr>
+<tr><th scope="row">24</th><td>2.5점</td><td class="num">1:58</td><td class="num muted">1:30</td><td class="num">+0:28</td><td>×</td><td class="m"></td></tr>
+<tr><th scope="row">25</th><td>2.5점</td><td class="num">1:42</td><td class="num muted">1:30</td><td class="num">+0:12</td><td>○</td><td class="m"></td></tr>
+</tbody></table>
+<p class="legend">기준보다 30초 넘게 쓴 문항은 붉은 줄.</p></div></div></section>
+</body></html>
