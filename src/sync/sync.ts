@@ -147,6 +147,8 @@ export function syncErrorText(what: string, raw: string): string {
   if (/could not find the table|schema cache|does not exist|relation .* does not exist|42p01|pgrst205/.test(m))
     hint = '서버에 기록 표(records)가 없습니다. Supabase → SQL Editor에 docs/supabase.sql 내용을 붙여넣고 Run 하세요.';
   else if (/column .* does not exist|42703/.test(m)) hint = '서버의 기록 표 모양이 다릅니다. docs/supabase.sql을 다시 Run 하세요.';
+  else if (/permission denied for (table|schema)/.test(m))
+    hint = '서버 표에 쓰기 권한이 없습니다. Supabase SQL Editor에서 grant select, insert, update, delete on public.records to authenticated; 를 Run 하세요(최신 docs/supabase.sql에 포함).';
   else if (/row-level security|violates row|42501|permission denied/.test(m)) hint = '서버의 접근 규칙(RLS 정책)이 없습니다. docs/supabase.sql을 다시 Run 하세요.';
   else if (/jwt|invalid api key|apikey|401/.test(m)) hint = '로그인이 만료됐거나 서버 키가 맞지 않습니다. 로그아웃 후 다시 로그인하세요.';
   else if (/load failed|failed to fetch|network/.test(m)) hint = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.';

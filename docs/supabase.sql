@@ -22,6 +22,11 @@ drop trigger if exists records_touch on public.records;
 create trigger records_touch before insert or update on public.records
   for each row execute function public.records_touch();
 
+-- 로그인한 사용자가 표를 쓸 수 있게 권한을 준다. 새 Supabase 프로젝트는 SQL로 만든 표에
+-- 이 권한을 자동으로 주지 않아 "permission denied for table records"가 난다. (어떤 행인지는 아래 RLS가 막는다)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.records to authenticated;
+
 alter table public.records enable row level security;
 drop policy if exists "own records" on public.records;
 create policy "own records" on public.records for all to authenticated
