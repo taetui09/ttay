@@ -76,3 +76,39 @@ describe('등급컷 표 읽기 (캡처 OCR 글 포함)', () => {
     expect(cutsLookValid(parseCutText('1등급 80\n2등급 88'))).toBe(false);
   });
 });
+
+describe('블로그 등급컷 캡처 (작년컷 열·최고점 줄·상태 표시줄)', () => {
+  it('머리줄 열 순서대로, 작년컷은 건너뜀', () => {
+    const t = [
+      '카카오톡 오후 7:41 12월 15일 화요일 Chrome 60',
+      'm.blog.naver.com',
+      '3/11',
+      '국어 평균: 50.52 표준편차: 21.05',
+      '등급 작년컷 원점수 표준점수 백분위',
+      '최고점 100 100 147 99',
+      '1 89 87 135 96',
+      '2 81 78 126 89',
+      '3 70 68 117 77',
+      '4 59 57 106 60',
+      '5 45 44 94 40',
+      '6 32 32 82 23',
+      '7 23 22 73 11',
+      '8 17 18 69 4',
+      '블로그 2025 고2 9모 등급컷',
+    ].join('\n');
+    const c = parseCutText(t);
+    expect(c.map((x) => x.raw)).toEqual([87, 78, 68, 57, 44, 32, 22, 18]);
+    expect(c[0]).toEqual({ grade: 1, raw: 87, std: 135, pct: 96 });
+    expect(c[7]).toEqual({ grade: 8, raw: 18, std: 69, pct: 4 });
+    expect(cutsLookValid(c)).toBe(true);
+  });
+});
+
+import { suspiciousCells } from './cutText';
+describe('순서가 어긋난 칸 찾기', () => {
+  it('3등급 백분위 77을 17로 읽은 경우', () => {
+    const c = parseCutText('1 87 135 96\n2 78 126 89\n3 68 117 17\n4 57 106 60\n5 44 94 40');
+    expect(suspiciousCells(c)).toEqual(['3등급 백분위 17']);
+    expect(suspiciousCells(parseCutText('1 87 135 96\n2 78 126 89\n3 68 117 77'))).toEqual([]);
+  });
+});

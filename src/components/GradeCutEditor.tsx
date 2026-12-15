@@ -2,7 +2,7 @@
 // 사이트의 등급컷 표를 글로 붙여넣거나, 표를 캡처한 이미지를 붙여넣으면(OCR) 바로 채우고 저장한다.
 import { useRef, useState } from 'react';
 import type { GradeCut } from '../db/types';
-import { cutsLookValid, parseCutText } from '../engine/cutText';
+import { cutsLookValid, parseCutText, suspiciousCells } from '../engine/cutText';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8];
 type Row = { raw: string; std: string; pct: string };
@@ -44,7 +44,12 @@ export function GradeCutEditor({ value, onSave, hint }: { value?: GradeCut[]; on
       setRows(toRows(cuts));
       if (cutsLookValid(cuts)) {
         await onSave(cuts);
-        setMsg(`캡처에서 ${cuts.length}개 등급을 읽어 저장했습니다. 숫자가 틀리면 고치고 [등급컷 저장]을 누르세요.`);
+        const odd = suspiciousCells(cuts);
+        setMsg(
+          odd.length
+            ? `캡처에서 ${cuts.length}개 등급을 읽어 저장했습니다. 확인 필요: ${odd.join(', ')} (앞뒤 등급과 순서가 맞지 않음). 고친 뒤 [등급컷 저장]을 누르세요.`
+            : `캡처에서 ${cuts.length}개 등급을 읽어 저장했습니다. 숫자가 틀리면 고치고 [등급컷 저장]을 누르세요.`,
+        );
       } else {
         setMsg(`캡처에서 ${cuts.length}개 등급을 읽었지만 원점수 순서가 맞지 않습니다. 확인 후 [등급컷 저장]을 누르세요.`);
       }
@@ -123,7 +128,7 @@ export function GradeCutEditor({ value, onSave, hint }: { value?: GradeCut[]; on
         <button className="big-btn" onClick={save}>등급컷 저장</button>
         <button className="big-btn ghost" onClick={() => { setRows(toRows()); setPaste(''); }}>비우기</button>
       </div>
-      {msg && <p className={/낮아야|못했|없습니다|맞지 않/.test(msg) ? 'error small' : busy ? 'muted small' : 'ok small'}>{msg}</p>}
+      {msg && <p className={/낮아야|못했|없습니다|맞지 않|확인 필요/.test(msg) ? 'error small' : busy ? 'muted small' : 'ok small'}>{msg}</p>}
     </div>
   );
 }
