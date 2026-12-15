@@ -1,6 +1,6 @@
-// 설정 → 기기 동기화: 이메일로 받은 6자리 코드로 로그인하면 iPad·노트북·휴대폰 기록이 하나로 합쳐진다.
+// 설정 → 기기 동기화: 이메일·비밀번호로 로그인하면 iPad·노트북·휴대폰 기록이 하나로 합쳐진다.
 import { useEffect, useState } from 'react';
-import { getConfig, hasBuiltInConfig, sendCode, setConfig, setupSync, signOut, subscribe, syncNow, verifyCode, type SyncStatus } from './sync';
+import { getConfig, hasBuiltInConfig, setConfig, setupSync, signInWithPassword, signOut, subscribe, syncNow, type SyncStatus } from './sync';
 
 const ago = (t: number | null) => {
   if (!t) return '아직 안 함';
@@ -12,7 +12,6 @@ export function SyncSection() {
   const [st, setSt] = useState<SyncStatus | null>(null);
   const [email, setEmail] = useState(() => localStorage.getItem('ttay.sync.email') ?? '');
   const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [cfg, setCfg] = useState(() => getConfig() ?? { url: '', key: '' });
@@ -56,32 +55,24 @@ export function SyncSection() {
 
       {st.configured && !st.email && (
         <>
-          <p className="muted small">모든 기기에서 같은 이메일로 로그인하면 시험지·응시 기록·필기·설정이 합쳐집니다. 비밀번호는 없고, 메일로 온 6자리 코드를 넣습니다.</p>
+          <p className="muted small">모든 기기에서 같은 이메일·비밀번호로 로그인하면 시험지·응시 기록·필기·설정이 합쳐집니다. 처음이면 그대로 계정이 만들어집니다.</p>
           <div className="url-row">
             <input type="email" placeholder="이메일" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <input type="password" placeholder="비밀번호 (6자 이상)" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" />
             <button
-              className="bar-btn"
-              disabled={busy || !/.+@.+\..+/.test(email)}
+              className="bar-btn primary"
+              disabled={busy || !/.+@.+\..+/.test(email) || code.length < 6}
               onClick={() =>
                 run(async () => {
                   localStorage.setItem('ttay.sync.email', email.trim());
-                  await sendCode(email);
-                  setSent(true);
-                  setMsg('메일을 보냈습니다. 6자리 코드를 넣어 주세요.');
+                  await signInWithPassword(email, code);
+                  setCode('');
                 })
               }
             >
-              {sent ? '코드 다시 받기' : '코드 받기'}
+              로그인 / 가입
             </button>
           </div>
-          {sent && (
-            <div className="url-row">
-              <input inputMode="numeric" placeholder="6자리 코드" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))} />
-              <button className="bar-btn primary" disabled={busy || code.length < 6} onClick={() => run(() => verifyCode(email, code))}>
-                로그인
-              </button>
-            </div>
-          )}
         </>
       )}
 

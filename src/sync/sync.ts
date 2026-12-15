@@ -90,6 +90,20 @@ export async function verifyCode(email: string, code: string) {
   if (error) throw new Error(authErrorText(error.message));
   await afterLogin();
 }
+/** 이메일+비밀번호. 계정이 없으면 만든다 (Supabase에서 'Confirm email'을 끄면 바로 로그인). */
+export async function signInWithPassword(email: string, password: string) {
+  const c = await sb();
+  if (!c) throw new Error('서버 설정이 없습니다.');
+  let { error } = await c.auth.signInWithPassword({ email: email.trim(), password });
+  if (error && /invalid login credentials/i.test(error.message)) {
+    const r = await c.auth.signUp({ email: email.trim(), password });
+    if (r.error) throw new Error(r.error.message);
+    if (!r.data.session) throw new Error('가입은 됐지만 메일 확인이 필요합니다. 메일의 링크를 누르거나, Supabase에서 Confirm email을 꺼 주세요. (이미 있는 계정이면 비밀번호가 틀렸습니다)');
+    error = null;
+  }
+  if (error) throw new Error(authErrorText(error.message));
+  await afterLogin();
+}
 export async function signOut() {
   const c = await sb();
   await c?.auth.signOut();
