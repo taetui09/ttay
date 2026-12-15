@@ -8,6 +8,7 @@ import { electivesInPdf, preparePdf, progressLabel, runDetection, type PreparedP
 import { RegionEditor } from '../components/RegionEditor';
 import { AnswerPointsEditor } from '../components/AnswerPointsEditor';
 import { fetchEbsiPdf, fetchErrorText, isEbsiPdfUrl, parseEbsiPdfUrl } from '../features/ebsi/ebsi';
+import { readAnswersFromPdf } from '../features/ebsi/importer';
 
 type Step = 'form' | 'detecting' | 'review' | 'answers';
 const NO_ELECTIVE = '';
@@ -30,6 +31,9 @@ export default function Register() {
   const [sets, setSets] = useState<PassageSet[]>([]);
   const [answerKey, setAnswerKey] = useState<Record<number, number>>({});
   const [saving, setSaving] = useState(false);
+  const ansFileRef = useRef<HTMLInputElement>(null);
+  const [ansBusy, setAnsBusy] = useState(false);
+  const [ansMsg, setAnsMsg] = useState('');
   // 학교 기출·기타: 시험 시간·문항 수를 직접 정한다
   const [customMin, setCustomMin] = useState('50');
   const [customCount, setCustomCount] = useState('25');
@@ -197,6 +201,36 @@ export default function Register() {
           />
         ) : (
           <div className="light-scroll">
+            <div className="answers">
+              <div className="url-row">
+                <button className="big-btn" disabled={ansBusy} onClick={() => ansFileRef.current?.click()}>{ansBusy ? '읽는 중…' : '해설 PDF로 정답 채우기'}</button>
+                <span className="muted small">{ansMsg || '해설 첫 페이지의 정답표를 읽어 아래 정답을 채웁니다. 해설 PDF는 저장하지 않습니다.'}</span>
+              </div>
+              <input
+                ref={ansFileRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                hidden
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f || !subject) return;
+                  setAnsBusy(true);
+                  setAnsMsg('');
+                  try {
+                    const a = await readAnswersFromPdf(f, subject, elective || undefined);
+                    if (a) {
+                      setAnswerKey(a);
+                      setAnsMsg(`정답 ${Object.keys(a).length}개를 읽었습니다. 확인 후 [저장]을 누르세요.`);
+                    } else setAnsMsg('정답표를 찾지 못했습니다. 아래에서 직접 입력하세요.');
+                  } catch (err) {
+                    setAnsMsg(`PDF를 읽지 못했습니다: ${(err as Error).message}`);
+                  } finally {
+                    setAnsBusy(false);
+                  }
+                }}
+              />
+            </div>
             <AnswerPointsEditor pointValues={subject?.pointValues} freePoints={custom} questions={questions} answerKey={answerKey} onChange={(q, k) => { setQuestions(q); setAnswerKey(k); }} />
           </div>
         )}

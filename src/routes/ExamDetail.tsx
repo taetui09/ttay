@@ -1,5 +1,5 @@
 // 시험지 상세: 응시 시작, 정답·배점 편집, 문항 영역 다시 편집, 삭제 (docs/DECISIONS.md)
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import type { Exam } from '../db/types';
@@ -10,7 +10,7 @@ import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { showError } from '../ui/errors';
 import { fetchErrorText, isEbsiPdfUrl } from '../features/ebsi/ebsi';
 import { describeFile, type EbsiFile } from '../features/ebsi/catalog';
-import { attachExtras } from '../features/ebsi/importer';
+import { attachExtras, readAnswersFromPdf } from '../features/ebsi/importer';
 
 export default function ExamDetail() {
   const { id } = useParams();
@@ -224,36 +224,90 @@ export default function ExamDetail() {
 
 const SRC_ROWS = [
   { key: 'questionUrl', label: '문제지' },
-  { key: 'answerUrl', label: '정답' },
   { key: 'commentaryUrl', label: '해설' },
 ] as const;
 
-/** 출처: EBSi 원문 링크 (문제지·정답·해설). 앱에서 보기 / 새 탭 */
+/**
+ * 출처: EBSi 원문 링크(문제지·해설). 정답표는 해설 첫 페이지에 있으므로 '정답' 칸은 따로 두지 않는다.
+ * 해설 링크를 넣거나 해설 PDF 파일을 고르면 정답을 읽어 바로 채점에 쓴다.
+ */
 function SourceSection({ exam, onChange }: { exam: Exam; onChange: (patch: Partial<Exam>) => void }) {
   const src = exam.source;
-  const [edit, setEdit] = useState<Record<string, string>>({});
+  const [edit, setEdit] = useState('');
   const [msg, setMsg] = useState('');
-  const save = async (key: (typeof SRC_ROWS)[number]['key']) => {
-    const v = (edit[key] ?? '').trim();
-    if (v && !isEbsiPdfUrl(v)) return setMsg('EBSi 원문 PDF 주소(https://wdown.ebsi.co.kr/….pdf)만 넣을 수 있습니다.');
-    const next = { provider: src?.provider ?? 'USER_IMPORT', ...src, [key]: v || undefined } as NonNullable<Exam['source']>;
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const hasKey = Object.keys(exam.answerKey ?? {}).length > 0;
+  const askReplace = () => !hasKey || confirm('이미 입력된 정답이 있습니다. 해설의 정답으로 바꿀까요?');
+
+  const refresh = async () => {
+    const fresh = await db.exams.get(exam.id);
+    if (fresh) onChange({ answerKey: fresh.answerKey, source: fresh.source });
+  };
+  /** 해설 링크(들)에서 정답 읽기 */
+  const readFromLinks = async (urls: string[], replace: boolean) => {
+    const files = urls.map((u) => describeFile(u)).filter((f): f is EbsiFile => !!f);
+    setBusy(true);
+    setMsg('해설에서 정답표 읽는 중…');
+    try {
+      const r = await attachExtras(exam, files, setMsg, undefined, replace);
+      await refresh();
+      setMsg(r.read ? `해설에서 정답 ${r.answers}개를 읽었습니다. 응시 기록은 이 정답으로 바로 채점됩니다.` : '해설에서 정답표를 찾지 못했습니다. [정답·배점 편집]에서 직접 입력하세요.');
+    } catch (e) {
+      setMsg(fetchErrorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveLink = async () => {
+    const v = edit.trim();
+    if (!isEbsiPdfUrl(v)) return setMsg('EBSi 원문 PDF 주소(https://wdown.ebsi.co.kr/….pdf)만 넣을 수 있습니다.');
+    const next = { provider: src?.provider ?? 'USER_IMPORT', ...src, commentaryUrl: v } as NonNullable<Exam['source']>;
     await db.exams.update(exam.id, { source: next });
     onChange({ source: next });
-    setEdit({ ...edit, [key]: '' });
-    setMsg('저장했습니다.');
+    setEdit('');
+    const replace = askReplace();
+    if (!hasKey || replace) await readFromLinks([v], replace);
+    else setMsg('해설 링크를 저장했습니다.');
   };
+  const removeLink = async () => {
+    const next = { ...src!, commentaryUrl: undefined, answerUrl: undefined };
+    await db.exams.update(exam.id, { source: next });
+    onChange({ source: next });
+    setMsg('해설 링크를 지웠습니다. 읽어 둔 정답은 그대로입니다.');
+  };
+  /** 직접 가진 해설 PDF 파일에서 정답 읽기 (파일은 저장하지 않음) */
+  const readFromFile = async (f: File) => {
+    if (!askReplace()) return;
+    setBusy(true);
+    setMsg('해설 PDF에서 정답표 읽는 중…');
+    try {
+      const subject = examSubject(exam)!;
+      const a = await readAnswersFromPdf(f, subject, exam.elective);
+      if (!a) return setMsg('이 PDF의 앞 2쪽에서 정답표를 찾지 못했습니다. [정답·배점 편집]에서 직접 입력하세요.');
+      await db.exams.update(exam.id, { answerKey: a });
+      onChange({ answerKey: a });
+      setMsg(`해설에서 정답 ${Object.keys(a).length}개를 읽었습니다. 응시 기록은 이 정답으로 바로 채점됩니다.`);
+    } catch (e) {
+      setMsg(`PDF를 읽지 못했습니다: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const commentary = src?.commentaryUrl ?? src?.answerUrl;
+
   return (
     <section className="settings-section">
-      <h2>출처</h2>
+      <h2>출처·해설</h2>
       <p className="muted small">
         {src?.provider === 'EBSI'
           ? `EBSi 원문 링크에서 가져옴${src.fetchedAt ? ` (${new Date(src.fetchedAt).toLocaleDateString('ko-KR')})` : ''}`
           : '직접 가져온 PDF (개인 학습용)'}
-        {' · '}정답·해설 링크를 붙여 두면 채점 후 바로 열 수 있습니다.
+        {' · '}해설을 연결하면 첫 페이지의 정답표를 읽어 자동으로 채점합니다.
       </p>
       <dl className="kv">
         {SRC_ROWS.map(({ key, label }) => {
-          const url = src?.[key];
+          const url = key === 'commentaryUrl' ? commentary : src?.[key];
           return (
             <div key={key} style={{ display: 'contents' }}>
               <dt>{label}</dt>
@@ -262,7 +316,12 @@ function SourceSection({ exam, onChange }: { exam: Exam; onChange: (patch: Parti
                   <span className="url-row">
                     <Link className="bar-btn" to={`/view?src=${encodeURIComponent(url)}`}>앱에서 보기</Link>
                     <a className="bar-btn" href={url} target="_blank" rel="noopener noreferrer">새 탭 ↗</a>
-                    {key !== 'questionUrl' && <button className="bar-btn" onClick={() => save(key).catch(showError)}>링크 지우기</button>}
+                    {key === 'commentaryUrl' && (
+                      <>
+                        <button className="bar-btn" disabled={busy} onClick={() => { const r = askReplace(); if (!hasKey || r) readFromLinks([url], r).catch(showError); }}>정답 다시 읽기</button>
+                        <button className="bar-btn" disabled={busy} onClick={() => removeLink().catch(showError)}>링크 지우기</button>
+                      </>
+                    )}
                   </span>
                 ) : key === 'questionUrl' ? (
                   <span className="muted small">없음</span>
@@ -272,11 +331,11 @@ function SourceSection({ exam, onChange }: { exam: Exam; onChange: (patch: Parti
                       className="text-input"
                       inputMode="url"
                       autoCapitalize="off"
-                      placeholder="https://wdown.ebsi.co.kr/….pdf"
-                      value={edit[key] ?? ''}
-                      onChange={(e) => { setEdit({ ...edit, [key]: e.target.value }); setMsg(''); }}
+                      placeholder="EBSi 해설 PDF 주소 https://wdown.ebsi.co.kr/….pdf"
+                      value={edit}
+                      onChange={(e) => { setEdit(e.target.value); setMsg(''); }}
                     />
-                    <button className="bar-btn" disabled={!edit[key]} onClick={() => save(key).catch(showError)}>저장</button>
+                    <button className="bar-btn" disabled={!edit || busy} onClick={() => saveLink().catch(showError)}>연결하고 정답 읽기</button>
                   </span>
                 )}
               </dd>
@@ -284,28 +343,10 @@ function SourceSection({ exam, onChange }: { exam: Exam; onChange: (patch: Parti
           );
         })}
       </dl>
-      {(src?.answerUrl || src?.commentaryUrl) && !Object.keys(exam.answerKey ?? {}).length && (
-        <button
-          className="big-btn ghost"
-          onClick={async () => {
-            const files = [
-              src.answerUrl && describeFile(src.answerUrl),
-              src.commentaryUrl && describeFile(src.commentaryUrl),
-            ].filter((f): f is EbsiFile => !!f);
-            setMsg('정답표 읽는 중…');
-            try {
-              const r = await attachExtras(exam, files, setMsg);
-              const fresh = await db.exams.get(exam.id);
-              if (fresh) onChange({ answerKey: fresh.answerKey, source: fresh.source });
-              setMsg(r.answers ? `정답 ${r.answers}개를 읽었습니다. [정답·배점 편집]에서 확인하세요.` : '정답표를 찾지 못했습니다. 정답을 직접 입력해 주세요.');
-            } catch (e) {
-              setMsg(fetchErrorText(e));
-            }
-          }}
-        >
-          정답·해설 PDF에서 정답 읽기
-        </button>
-      )}
+      <div className="home-actions">
+        <button className="big-btn ghost" disabled={busy} onClick={() => fileRef.current?.click()}>해설 PDF 파일에서 정답 읽기</button>
+        <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) readFromFile(f); e.target.value = ''; }} />
+      </div>
       {msg && <p className="small">{msg}</p>}
     </section>
   );

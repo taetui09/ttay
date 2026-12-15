@@ -61,6 +61,24 @@ export async function findByGroupKey(key: string): Promise<Exam | undefined> {
 
 const order: Record<EbsiFile['docType'], number> = { answer: 0, commentary: 1, other: 2, question: 3 };
 
+function answerOpt(subject: SubjectDef, elective: string | undefined) {
+  const el = elective ? subject.electives.find((e) => e.id === elective) : undefined;
+  return subject.electiveRange && el
+    ? { from: 1, to: subject.electiveRange.from - 1, typeOf: subject.questionType, elective: { label: el.label, ...subject.electiveRange } }
+    : { from: 1, to: subject.questionCount, typeOf: subject.questionType };
+}
+
+/** 해설 PDF 한 개(파일)의 앞 2쪽에서 정답표를 읽는다. 해설 첫 페이지 맨 위에 정답표가 있다. */
+export async function readAnswersFromPdf(pdf: Blob, subject: SubjectDef, elective: string | undefined): Promise<Record<number, number> | null> {
+  const doc = await loadPdf(new Uint8Array(await pdf.arrayBuffer()));
+  try {
+    const text = await extractPdfText(doc, undefined, 2);
+    return parseAnswerTable(text, answerOpt(subject, elective));
+  } finally {
+    void doc.loadingTask.destroy();
+  }
+}
+
 /** 해설·정답 PDF들에서 정답표를 찾는다. 처음 읽히는 파일의 결과를 쓴다. */
 export async function readAnswers(
   files: EbsiFile[],
@@ -69,23 +87,12 @@ export async function readAnswers(
   onMsg?: (m: string) => void,
   signal?: AbortSignal,
 ): Promise<{ answers: Record<number, number>; from: EbsiFile } | null> {
-  const el = elective ? subject.electives.find((e) => e.id === elective) : undefined;
-  const opt =
-    subject.electiveRange && el
-      ? { from: 1, to: subject.electiveRange.from - 1, typeOf: subject.questionType, elective: { label: el.label, ...subject.electiveRange } }
-      : { from: 1, to: subject.questionCount, typeOf: subject.questionType };
   for (const f of [...files].sort((a, b) => order[a.docType] - order[b.docType])) {
     onMsg?.('정답표 찾는 중…');
     try {
       const file = await fetchEbsiPdf(f.url, undefined, signal);
-      const doc = await loadPdf(new Uint8Array(await file.arrayBuffer()));
-      try {
-        const text = await extractPdfText(doc, undefined, 2);
-        const a = parseAnswerTable(text, opt);
-        if (a) return { answers: a, from: f };
-      } finally {
-        void doc.loadingTask.destroy();
-      }
+      const a = await readAnswersFromPdf(file, subject, elective);
+      if (a) return { answers: a, from: f };
     } catch (e) {
       if ((e as Error).name === 'AbortError') throw e;
       // 이 파일은 건너뛰고 다음 후보
@@ -100,7 +107,8 @@ function sourceLinks(files: EbsiFile[], answersFrom?: EbsiFile): Pick<ExamSource
     if (f.docType === 'commentary' && !out.commentaryUrl) out.commentaryUrl = f.url;
     else if (f.docType === 'answer' && !out.answerUrl) out.answerUrl = f.url;
   }
-  if (answersFrom && !out.answerUrl && !out.commentaryUrl) out.answerUrl = answersFrom.url;
+  // 정답을 읽은 파일은 해설로 둔다 (정답표는 해설 첫 페이지에 있다)
+  if (answersFrom && !out.answerUrl && !out.commentaryUrl) out.commentaryUrl = answersFrom.url;
   return out;
 }
 
@@ -192,11 +200,11 @@ export async function importGroup(g: EbsiGroup, prefs: ImportPrefs, onMsg: (m: s
 }
 
 /** 이미 있는 시험지에 정답·해설 링크를 붙이고, 정답이 비어 있으면 정답표를 읽어 넣는다. */
-export async function attachExtras(exam: Exam, files: EbsiFile[], onMsg: (m: string) => void, signal?: AbortSignal): Promise<{ answers: number }> {
+export async function attachExtras(exam: Exam, files: EbsiFile[], onMsg: (m: string) => void, signal?: AbortSignal, replace = false): Promise<{ answers: number; read: boolean }> {
   const subject = examSubject(exam)!;
   let answerKey = exam.answerKey;
   let from: EbsiFile | undefined;
-  if (!answerKey || !Object.keys(answerKey).length) {
+  if (replace || !answerKey || !Object.keys(answerKey).length) {
     const r = await readAnswers(files, subject, exam.elective, onMsg, signal);
     if (r) {
       answerKey = r.answers;
@@ -205,5 +213,5 @@ export async function attachExtras(exam: Exam, files: EbsiFile[], onMsg: (m: str
   }
   const source: ExamSource = { provider: exam.source?.provider ?? 'USER_IMPORT', ...exam.source, ...sourceLinks(files, from) };
   await db.exams.update(exam.id, { source, answerKey });
-  return { answers: Object.keys(answerKey ?? {}).length };
+  return { answers: Object.keys(answerKey ?? {}).length, read: !!from };
 }

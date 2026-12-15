@@ -134,15 +134,14 @@ export default function Report() {
 
       {sum.score == null && session.endedAt != null && (
         <div className="grade-prompt">
-          <span>정답을 입력하면 바로 채점하고, 등급컷이 있으면 예상 등급·표준점수도 알려 드립니다.</span>
+          <span>시험지 상세에서 해설을 연결하거나 정답을 입력하면 바로 채점하고, 등급컷이 있으면 예상 등급·표준점수도 알려 드립니다.</span>
           <Link className="big-btn" to={`/exams/${exam.id}/answers?back=${encodeURIComponent(`/report/${session.id}`)}`}>정답 입력하고 채점</Link>
         </div>
       )}
 
-      {session.endedAt != null && (exam.source?.answerUrl || exam.source?.commentaryUrl) && (
+      {session.endedAt != null && (exam.source?.commentaryUrl || exam.source?.answerUrl) && (
         <nav className="home-actions">
-          {exam.source.answerUrl && <Link className="big-btn ghost" to={`/view?src=${encodeURIComponent(exam.source.answerUrl)}`}>EBSi 정답 원문</Link>}
-          {exam.source.commentaryUrl && <Link className="big-btn ghost" to={`/view?src=${encodeURIComponent(exam.source.commentaryUrl)}`}>EBSi 해설 원문</Link>}
+          <Link className="big-btn ghost" to={`/view?src=${encodeURIComponent((exam.source.commentaryUrl ?? exam.source.answerUrl)!)}`}>EBSi 해설 원문</Link>
         </nav>
       )}
 
