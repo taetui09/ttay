@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=1180">
+<title>기출타임 시안 D · 책상 (Hum)</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · comp D · theme: hum (dealt 1/3 playful, seed ipad-pdf-9336·0e4d2daa·2026-12-15·r0) · shape: app screen · signature: 눌리는 두꺼운 종이 버튼과 번호 타일 */
+/* critique: 밝고 손에 잡히는 공부 책상. 노랑은 주 행동, 민트는 잘한 것, 나머지는 잉크. */
+:root{--paper:oklch(97% .012 95);--paper-2:oklch(94.5% .018 95);--card:oklch(98.8% .007 95);--edge:oklch(83% .04 88);--rule:oklch(87% .016 95);--ink:oklch(20% .014 255);--ink-2:oklch(29% .014 255);--muted:oklch(47% .014 255);--accent:oklch(87% .175 96);--accent-deep:oklch(72% .16 92);--mint:oklch(82% .15 152);--mint-deep:oklch(48% .12 155);--coral:oklch(72% .16 28);--coral-tint:oklch(92% .05 28);--focus:oklch(50% .17 250);--shadow:oklch(20% .014 255 / .18);--font-body:"Gowun Dodum","Chillax",ui-rounded,sans-serif;--font-head:"Jua","Chillax",ui-rounded,sans-serif}
+html,body{overflow-x:clip;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+:where(a,button,input,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+h1,h2,h3{overflow-wrap:break-word;min-width:0;margin:0}
+.board{width:1180px;height:820px;margin:0 auto 40px;position:relative;overflow:hidden}
+.cap{max-width:1180px;margin:24px auto 10px;font:15px/1.4 var(--font-body);color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--font-body)}
+.board{background:var(--paper);border:1px solid var(--rule);padding:22px 40px}
+.bar{display:flex;align-items:center;gap:12px}
+.bar .word{font:400 26px var(--font-head)}
+.bar nav{margin-left:auto;display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--paper-2);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-size:15px;box-shadow:0 2px 0 var(--edge)}
+.chip[aria-current]{background:var(--card)}
+.chip:active,.btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--edge)}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:16px;background:var(--card);border:1px solid var(--edge);box-shadow:0 3px 0 var(--edge);color:var(--ink);text-decoration:none;font:400 18px var(--font-head);margin-right:10px}
+.btn.primary{background:var(--accent);border-color:var(--accent-deep);box-shadow:0 3px 0 var(--accent-deep)}
+.btn:hover{filter:brightness(1.03)}
+.home .top{display:flex;align-items:end;justify-content:space-between;margin:40px 0 28px}
+.home h1{font:400 60px/1.05 var(--font-head);letter-spacing:-.02em}
+.home h1+p{color:var(--muted);margin:10px 0 0}
+.deck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.deck a{display:flex;flex-direction:column;min-height:230px;padding:20px;border-radius:24px;background:var(--card);border:1px solid var(--edge);box-shadow:0 1px 2px var(--shadow),0 12px 28px -14px var(--shadow);color:var(--ink);text-decoration:none}
+.deck a:hover{transform:translateY(-2px)}
+.deck li:nth-child(odd) a{transform:rotate(-.6deg)}.deck li:nth-child(even) a{transform:rotate(.5deg)}
+.deck .y{font-size:15px;color:var(--muted)}.deck strong{font:400 30px/1.15 var(--font-head);margin-top:6px}
+.deck .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--accent);font:400 18px var(--font-head)}
+.pill.mint{background:var(--mint);font:15px var(--font-body)}
+.report .grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:34px;margin-top:30px}
+.report h1{font:400 36px/1.15 var(--font-head)}
+.scorecard{margin-top:18px;padding:22px;border-radius:24px;background:var(--card);border:1px solid var(--edge);box-shadow:0 12px 28px -14px var(--shadow)}
+.scorecard b{font:400 76px/1 var(--font-head)}.scorecard span{color:var(--muted)}
+.scorecard p{margin:8px 0 0}
+.tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.tiles li{border-radius:16px;background:var(--card);border:1px solid var(--edge);box-shadow:0 3px 0 var(--edge);padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;min-height:64px}
+.tiles b{font:400 26px var(--font-head)}.tiles span{font-size:15px;color:var(--muted)}
+.tiles .over{background:var(--coral-tint);border-color:var(--coral);box-shadow:0 3px 0 var(--coral)}
+.tiles .over span{color:var(--ink)}
+.legend{font-size:15px;color:var(--muted);margin-top:14px}
+</style></head><body>
+<p class="cap">시안 D · 책상 (Hum) · 예시 데이터 · 위: 홈 / 아래: 응시 리포트 · 밝은 공부 책상, 눌리는 종이 버튼, 노랑·민트</p>
+<section class="board home" aria-label="홈"><header class="bar"><span class="word">기출타임</span><nav><a class="chip" href="#" aria-current="page">시험지</a><a class="chip" href="#">기록</a><a class="chip" href="#">EBSi</a><a class="chip" href="#">설정</a></nav></header>
+<div class="top"><div><h1>오늘은 뭐 풀까?</h1><p>펜으로 풀면 문항마다 시간이 쌓여요.</p></div><div><a class="btn primary" href="#">EBSi에서 가져오기</a><a class="btn" href="#">내 PDF</a></div></div>
+<ul class="deck"><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>통합사회</strong><p class="row"><span class="pill">41점</span><span class="num">27:12</span></p></a></li><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>한국사</strong><p class="row"><span class="pill">46점</span><span class="num">22:40</span></p></a></li><li><a href="#"><span class="y">2026학년도 9월 모의평가</span><strong>수학 · 미적분</strong><p class="row"><span class="pill mint">응시 중 · 14번까지</span></p></a></li><li><a href="#"><span class="y">2025학년도 10월 고1</span><strong>통합과학</strong><p class="row"><span class="pill mint">아직 풀지 않음</span></p></a></li></ul><p class="legend">예시 데이터예요.</p></section>
+<section class="board report" aria-label="리포트"><header class="bar"><span class="word">기출타임</span><nav><a class="chip" href="#">시험지</a><a class="chip" href="#" aria-current="page">기록</a><a class="chip" href="#">EBSi</a><a class="chip" href="#">설정</a></nav></header>
+<div class="grid"><div><h1>2025학년도 10월 고1 통합사회</h1><div class="scorecard"><b class="num">41</b><span> / 50점</span><p>27분 12초 · 30분 안에 마쳤어요</p></div>
+<p style="margin-top:22px"><a class="btn primary" href="#">다시 풀기</a><a class="btn" href="#">리플레이</a></p></div>
+<div><ul class="tiles"><li class=""><b class="num">1</b><span class="num">0:38</span></li><li class=""><b class="num">2</b><span class="num">0:52</span></li><li class=""><b class="num">3</b><span class="num">1:01</span></li><li class="over"><b class="num">4</b><span class="num">1:35</span></li><li class=""><b class="num">5</b><span class="num">0:44</span></li><li class=""><b class="num">6</b><span class="num">1:10</span></li><li class="over"><b class="num">7</b><span class="num">2:22</span></li><li class=""><b class="num">8</b><span class="num">0:58</span></li><li class="over"><b class="num">9</b><span class="num">2:01</span></li><li class=""><b class="num">10</b><span class="num">0:49</span></li><li class=""><b class="num">11</b><span class="num">1:06</span></li><li class=""><b class="num">12</b><span class="num">1:13</span></li><li class=""><b class="num">13</b><span class="num">1:28</span></li><li class=""><b class="num">14</b><span class="num">0:57</span></li><li class="over"><b class="num">15</b><span class="num">2:14</span></li><li class=""><b class="num">16</b><span class="num">1:09</span></li><li class=""><b class="num">17</b><span class="num">1:52</span></li><li class=""><b class="num">18</b><span class="num">0:48</span></li><li class="over"><b class="num">19</b><span class="num">2:09</span></li><li class="over"><b class="num">20</b><span class="num">2:31</span></li><li class=""><b class="num">21</b><span class="num">0:40</span></li><li class=""><b class="num">22</b><span class="num">0:55</span></li><li class=""><b class="num">23</b><span class="num">1:20</span></li><li class=""><b class="num">24</b><span class="num">1:58</span></li><li class=""><b class="num">25</b><span class="num">1:42</span></li></ul><p class="legend">산호색 타일은 기준보다 30초 넘게 쓴 문항. 예시 데이터예요.</p></div></div></section>
+</body></html>

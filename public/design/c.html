@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=1180">
+<title>기출타임 시안 C · 암실 (Darkroom)</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@200;400&family=Barlow:wght@300;400;500&family=IBM+Plex+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · comp C · theme: darkroom (dealt 1/3 atmospheric, seed ipad-pdf-9336·0e4d2daa·2026-12-15·r0) · shape: app screen · signature: 안전등 호박색의 거대한 남은 시간 */
+/* critique: SPEC 7장의 어두운 홈을 지키되 카드 대신 필름 띠와 가는 선. 호박색은 시간과 행동에만. */
+:root{--paper:oklch(12.5% .008 55);--paper-2:oklch(16% .009 55);--paper-3:oklch(20.5% .01 55);--ink:oklch(92% .012 78);--ink-2:oklch(80% .012 75);--muted:oklch(64% .012 65);--rule:oklch(29% .01 55);--accent:oklch(73% .15 58);--accent-deep:oklch(50% .11 52);--accent-ink:oklch(12.5% .008 55);--focus:oklch(73% .15 58);--font-head:"Sofia Sans Extra Condensed","IBM Plex Sans KR",sans-serif;--font-body:"Barlow","IBM Plex Sans KR",sans-serif}
+html,body{overflow-x:clip;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+:where(a,button,input,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+h1,h2,h3{overflow-wrap:break-word;min-width:0;margin:0}
+.board{width:1180px;height:820px;margin:0 auto 40px;position:relative;overflow:hidden}
+.cap{max-width:1180px;margin:24px auto 10px;font:15px/1.4 var(--font-body);color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+body{background:var(--paper);color:var(--ink);font:300 17px/1.5 var(--font-body)}
+.board{background:var(--paper);border:1px solid var(--rule);padding:0 44px}
+.bar{display:flex;align-items:center;height:64px;border-bottom:1px solid var(--rule);gap:26px}
+.bar .word{font:400 22px var(--font-head);letter-spacing:.02em}
+.bar nav{margin-left:auto;display:flex;gap:24px;font-size:15px}
+.bar nav a{color:var(--muted);text-decoration:none}.bar nav a[aria-current]{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:1px solid var(--ink-2);color:var(--ink);text-decoration:none;font:400 16px var(--font-body);margin-right:10px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.btn:hover{border-color:var(--accent)}.btn.primary:hover{background:oklch(78% .14 60)}.btn:active{transform:translateY(1px)}
+.home .top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px;align-items:end;padding:40px 0 30px;border-bottom:1px solid var(--rule)}
+.home h1{font:200 128px/.9 var(--font-head);letter-spacing:-.005em}
+.home .side p{color:var(--ink-2);margin:0 0 20px;max-width:32ch}
+.plates{list-style:none;padding:0;margin:0}
+.plates a{display:grid;grid-template-columns:56px 1fr 90px 80px;align-items:center;gap:14px;min-height:76px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.plates a:hover{background:var(--paper-2)}
+.plates .k{font:400 26px var(--font-head);color:var(--muted)}
+.plates .y{display:block;font-size:14px;color:var(--muted)}.plates strong{font:400 30px/1.1 var(--font-head)}
+.plates .sc{font:400 32px var(--font-head)}.plates .num{text-align:right}
+.plates .amb{grid-column:3/5;text-align:right;color:var(--accent);font-size:15px}
+.report .grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:40px;padding-top:40px;align-items:start}
+.clock{font:200 200px/.85 var(--font-head);color:var(--accent);margin:0}
+.clock small{display:block;font:300 17px var(--font-body);letter-spacing:0;color:var(--muted);margin-top:14px}
+.report h1{font:400 44px/1 var(--font-head)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);margin-top:20px}
+.facts div{padding:14px 0;border-right:1px solid var(--rule)}.facts div:last-child{border:0;padding-left:16px}.facts div:nth-child(2){padding-left:16px}
+.facts b{display:block;font:400 48px/1 var(--font-head)}.facts span{font-size:14px;color:var(--muted)}
+.strip{display:flex;height:170px;gap:2px;margin:40px 0 8px}
+.strip span{background:var(--paper-3);position:relative;min-width:0}
+.strip span.over{background:var(--accent-deep)}
+.strip i{position:absolute;bottom:6px;left:4px;font:400 13px var(--font-head);font-style:normal;color:var(--muted)}
+.strip .over i{color:var(--ink)}
+.cap2{font-size:14px;color:var(--muted)}
+</style></head><body>
+<p class="cap">시안 C · 암실 (Darkroom) · 예시 데이터 · 위: 홈 / 아래: 응시 리포트 · 어두운 홈(SPEC 유지), 큰 응축 숫자, 호박색 안전등 하나</p>
+<section class="board home" aria-label="홈"><header class="bar"><span class="word">기출타임</span><nav><a href="#" aria-current="page">시험지</a><a href="#">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<div class="top"><h1>30:00</h1><div class="side"><p>한 회를 시간 안에. 펜 자국과 문항마다 쓴 시간이 남습니다.</p><a class="btn primary" href="#">EBSi에서 가져오기</a><a class="btn" href="#">내 PDF</a></div></div>
+<ul class="plates"><li><a href="#"><span class="k num">01</span><span class="t"><span class="y">2025학년도 10월 고1</span><strong>통합사회</strong></span><span class="num sc">41점</span><span class="num">27:12</span></a></li><li><a href="#"><span class="k num">02</span><span class="t"><span class="y">2025학년도 10월 고1</span><strong>한국사</strong></span><span class="num sc">46점</span><span class="num">22:40</span></a></li><li><a href="#"><span class="k num">03</span><span class="t"><span class="y">2026학년도 9월 모의평가</span><strong>수학 · 미적분</strong></span><span class="amb">응시 중 · 14번까지</span></a></li><li><a href="#"><span class="k num">04</span><span class="t"><span class="y">2025학년도 10월 고1</span><strong>통합과학</strong></span><span class="amb">아직 풀지 않음</span></a></li><li><a href="#"><span class="k num">05</span><span class="t"><span class="y">2024학년도 10월 고1</span><strong>통합사회 · 2015 개정</strong></span><span class="num sc">38점</span><span class="num">29:05</span></a></li></ul></section>
+<section class="board report" aria-label="리포트"><header class="bar"><span class="word">기출타임</span><nav><a href="#">시험지</a><a href="#" aria-current="page">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<div class="grid"><div><p class="clock">27:12<small>30분 중 2분 48초 남기고 마침</small></p></div>
+<div><h1>2025학년도 10월 고1 통합사회</h1><div class="facts"><div><b class="num">41</b><span>50점 중</span></div><div><b class="num">5</b><span>기준보다 오래</span></div><div><b class="num">3</b><span>표시한 문항</span></div></div>
+<p style="margin-top:22px"><a class="btn primary" href="#">다시 풀기</a><a class="btn" href="#">리플레이</a></p></div></div>
+<div class="strip" aria-label="문항별 시간 띠"><span class="" style="flex:38" title="1번 0:38"><i>1</i></span><span class="" style="flex:52" title="2번 0:52"><i>2</i></span><span class="" style="flex:61" title="3번 1:01"><i>3</i></span><span class="over" style="flex:95" title="4번 1:35"><i>4</i></span><span class="" style="flex:44" title="5번 0:44"><i>5</i></span><span class="" style="flex:70" title="6번 1:10"><i>6</i></span><span class="over" style="flex:142" title="7번 2:22"><i>7</i></span><span class="" style="flex:58" title="8번 0:58"><i>8</i></span><span class="over" style="flex:121" title="9번 2:01"><i>9</i></span><span class="" style="flex:49" title="10번 0:49"><i>10</i></span><span class="" style="flex:66" title="11번 1:06"><i>11</i></span><span class="" style="flex:73" title="12번 1:13"><i>12</i></span><span class="" style="flex:88" title="13번 1:28"><i>13</i></span><span class="" style="flex:57" title="14번 0:57"><i>14</i></span><span class="over" style="flex:134" title="15번 2:14"><i>15</i></span><span class="" style="flex:69" title="16번 1:09"><i>16</i></span><span class="" style="flex:112" title="17번 1:52"><i>17</i></span><span class="" style="flex:48" title="18번 0:48"><i>18</i></span><span class="over" style="flex:129" title="19번 2:09"><i>19</i></span><span class="over" style="flex:151" title="20번 2:31"><i>20</i></span><span class="" style="flex:40" title="21번 0:40"><i>21</i></span><span class="" style="flex:55" title="22번 0:55"><i>22</i></span><span class="" style="flex:80" title="23번 1:20"><i>23</i></span><span class="" style="flex:118" title="24번 1:58"><i>24</i></span><span class="" style="flex:102" title="25번 1:42"><i>25</i></span></div><p class="cap2">띠의 너비가 그 문항에 쓴 시간. 호박색은 기준보다 30초 넘게. 예시 데이터입니다.</p></section>
+</body></html>

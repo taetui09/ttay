@@ -37,8 +37,10 @@ export default defineConfig({
         // pdf.js 워커는 1MB를 넘으므로 프리캐시 한도를 늘린다.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
+        // 디자인 시안(public/design)은 앱이 아니라 그대로 연다.
+        navigateFallbackDenylist: [/\/design\//],
         // OCR 파일(약 16MB)은 설치 때 받지 않는다. 스캔 PDF를 처음 등록할 때 받아서 캐시한다.
-        globIgnores: ['tesseract/**'],
+        globIgnores: ['tesseract/**', 'design/**'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith(`${base}tesseract/`),

@@ -1,0 +1,61 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=1180">
+<title>기출타임 시안 B · 지면 (Newsprint)</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Spectral:wght@400;500&family=Noto+Serif+KR:wght@400;600&family=Libre+Franklin:wght@500&family=IBM+Plex+Sans+KR:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · comp B · theme: newsprint (dealt 2/3, seed ipad-pdf-9336·0e4d2daa·2026-12-15·r0) · shape: app screen · signature: 시험지 같은 명조 지면, 기록은 기사 단처럼 */
+/* critique: 둥근 카드 없음. 괘선과 단으로 나눈다. 벽돌색은 행동과 초과에만. */
+:root{--paper:oklch(94% .011 92);--paper-2:oklch(90.5% .015 88);--ink:oklch(17% .012 60);--ink-2:oklch(27% .012 58);--muted:oklch(46% .014 60);--rule:oklch(68% .016 75);--rule-2:oklch(34% .012 60);--accent:oklch(44% .13 32);--accent-ink:oklch(95% .012 90);--focus:oklch(48% .17 32);--font-head:"Zilla Slab","Nanum Myeongjo",serif;--font-body:"Spectral","Noto Serif KR",serif;--font-agate:"Libre Franklin","IBM Plex Sans KR",sans-serif}
+html,body{overflow-x:clip;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+:where(a,button,input,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+h1,h2,h3{overflow-wrap:break-word;min-width:0;margin:0}
+.board{width:1180px;height:820px;margin:0 auto 40px;position:relative;overflow:hidden}
+.cap{max-width:1180px;margin:24px auto 10px;font:15px/1.4 var(--font-body);color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+body{background:var(--paper);color:var(--ink);font:17px/1.55 var(--font-body)}
+.board{background:var(--paper);border:1px solid var(--rule);padding:22px 40px}
+.mast{display:flex;align-items:baseline;justify-content:space-between;border-bottom:3px double var(--ink);padding-bottom:10px}
+.mast .word{font:800 30px/1 var(--font-head)}
+.mast nav{display:flex;gap:22px;font:500 15px var(--font-agate)}
+.mast nav a{color:var(--ink);text-decoration:none}.mast nav a[aria-current]{text-decoration:underline;text-underline-offset:5px}
+.dateline{display:flex;justify-content:space-between;font:500 14px var(--font-agate);color:var(--muted);padding:6px 0;border-bottom:1px solid var(--rule)}
+.home h1{font:800 64px/1.05 var(--font-head);letter-spacing:-.02em;margin:26px 0 6px}
+.home .lede{font-size:20px;color:var(--ink-2);margin:0 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;background:var(--ink);color:var(--paper);font:500 15px var(--font-agate);text-decoration:none;margin-right:10px;border:1px solid var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.btn:active{transform:translateY(1px)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:30px;border-top:2px solid var(--ink)}
+.cols article{padding:14px 18px 16px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cols article:nth-child(3n){border-right:0}.cols article:nth-child(3n+1){padding-left:0}
+.kick{font:500 14px var(--font-agate);color:var(--muted);margin:0}
+.cols h3{font:800 26px/1.15 var(--font-head);margin:4px 0}
+.dek{margin:0 0 8px;color:var(--ink-2)}
+.cols a{color:var(--accent);font:500 15px var(--font-agate);text-underline-offset:3px}
+.report .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;margin-top:20px}
+.report h1{font:800 44px/1.08 var(--font-head)}
+.report .big{font:800 120px/1 var(--font-head);margin:18px 0 0}.report .big small{font-size:34px;color:var(--muted)}
+.report p{margin:10px 0}
+.box{border-top:2px solid var(--ink);padding-top:8px}
+.box h2{font:500 15px var(--font-agate);color:var(--muted);margin-bottom:6px}
+.bars{list-style:none;padding:0;margin:0;columns:1;font:500 13px var(--font-agate)}
+.bars li{display:grid;grid-template-columns:26px 1fr 44px;align-items:center;gap:8px;height:24.5px;border-bottom:1px solid var(--rule)}
+.bars .b{height:9px;background:var(--ink);transform-origin:left;transform:scaleX(var(--w))}
+.bars .over .b{background:var(--accent)}.bars .over .t{color:var(--accent)}
+.bars .t{text-align:right}
+.note{font:500 13px var(--font-agate);color:var(--muted)}
+</style></head><body>
+<p class="cap">시안 B · 지면 (Newsprint) · 예시 데이터 · 위: 홈 / 아래: 응시 리포트 · 명조 신문 지면, 따뜻한 미색, 벽돌색 하나</p>
+<section class="board home" aria-label="홈"><header class="mast"><span class="word">기출타임</span><nav><a href="#" aria-current="page">시험지</a><a href="#">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<p class="dateline"><span>2026년 12월 15일 화요일</span><span>시험지 5부</span></p>
+<h1>오늘의 기출.</h1><p class="lede">펜으로 풀고, 어디서 시간이 샜는지 봅니다.</p>
+<a class="btn" href="#">EBSi에서 가져오기</a><a class="btn ghost" href="#">내 PDF</a>
+<div class="cols"><article><p class="kick">2025학년도 10월 고1</p><h3>통합사회</h3><p class="dek"><span class="num">41점</span>, 27:12 걸림. 2회 풀었습니다.</p><a href="#">리포트 보기</a></article><article><p class="kick">2025학년도 10월 고1</p><h3>한국사</h3><p class="dek"><span class="num">46점</span>, 22:40 걸림. 1회 풀었습니다.</p><a href="#">리포트 보기</a></article><article><p class="kick">2026학년도 9월 모의평가</p><h3>수학 · 미적분</h3><p class="dek">응시 중 · 14번까지.</p><a href="#">이어서 풀기</a></article><article><p class="kick">2025학년도 10월 고1</p><h3>통합과학</h3><p class="dek">아직 풀지 않음.</p><a href="#">풀기</a></article><article><p class="kick">2024학년도 10월 고1</p><h3>통합사회 · 2015 개정</h3><p class="dek"><span class="num">38점</span>, 29:05 걸림. 1회 풀었습니다.</p><a href="#">리포트 보기</a></article><article><p class="kick">예시 데이터</p><h3>새 시험지</h3><p class="dek">EBSi 화면에서 북마크로 보내면 여기에 실립니다.</p></article></div></section>
+<section class="board report" aria-label="리포트"><header class="mast"><span class="word">기출타임</span><nav><a href="#">시험지</a><a href="#" aria-current="page">기록</a><a href="#">EBSi</a><a href="#">설정</a></nav></header>
+<p class="dateline"><span>2025학년도 10월 고1 · 통합사회</span><span>2026년 12월 14일 응시</span></p>
+<div class="grid"><div><h1>7번과 20번에서 4분을 썼다.</h1><p class="big num">41<small> / 50점</small></p>
+<p>27분 12초에 마쳤습니다. 기준보다 30초 넘게 쓴 문항이 5개, 그중 3개를 틀렸습니다.</p>
+<a class="btn" href="#">다시 풀기</a><a class="btn ghost" href="#">리플레이</a></div>
+<div class="box"><h2>문항별 시간 (벽돌색: 기준보다 30초 넘게)</h2><ul class="bars"><li class=""><span class="n num">1</span><span class="b" style="--w:0.252"></span><span class="t num">0:38</span></li><li class=""><span class="n num">2</span><span class="b" style="--w:0.344"></span><span class="t num">0:52</span></li><li class=""><span class="n num">3</span><span class="b" style="--w:0.404"></span><span class="t num">1:01</span></li><li class="over"><span class="n num">4</span><span class="b" style="--w:0.629"></span><span class="t num">1:35</span></li><li class=""><span class="n num">5</span><span class="b" style="--w:0.291"></span><span class="t num">0:44</span></li><li class=""><span class="n num">6</span><span class="b" style="--w:0.464"></span><span class="t num">1:10</span></li><li class="over"><span class="n num">7</span><span class="b" style="--w:0.940"></span><span class="t num">2:22</span></li><li class=""><span class="n num">8</span><span class="b" style="--w:0.384"></span><span class="t num">0:58</span></li><li class="over"><span class="n num">9</span><span class="b" style="--w:0.801"></span><span class="t num">2:01</span></li><li class=""><span class="n num">10</span><span class="b" style="--w:0.325"></span><span class="t num">0:49</span></li><li class=""><span class="n num">11</span><span class="b" style="--w:0.437"></span><span class="t num">1:06</span></li><li class=""><span class="n num">12</span><span class="b" style="--w:0.483"></span><span class="t num">1:13</span></li><li class=""><span class="n num">13</span><span class="b" style="--w:0.583"></span><span class="t num">1:28</span></li><li class=""><span class="n num">14</span><span class="b" style="--w:0.377"></span><span class="t num">0:57</span></li><li class="over"><span class="n num">15</span><span class="b" style="--w:0.887"></span><span class="t num">2:14</span></li><li class=""><span class="n num">16</span><span class="b" style="--w:0.457"></span><span class="t num">1:09</span></li><li class=""><span class="n num">17</span><span class="b" style="--w:0.742"></span><span class="t num">1:52</span></li><li class=""><span class="n num">18</span><span class="b" style="--w:0.318"></span><span class="t num">0:48</span></li><li class="over"><span class="n num">19</span><span class="b" style="--w:0.854"></span><span class="t num">2:09</span></li><li class="over"><span class="n num">20</span><span class="b" style="--w:1.000"></span><span class="t num">2:31</span></li><li class=""><span class="n num">21</span><span class="b" style="--w:0.265"></span><span class="t num">0:40</span></li><li class=""><span class="n num">22</span><span class="b" style="--w:0.364"></span><span class="t num">0:55</span></li><li class=""><span class="n num">23</span><span class="b" style="--w:0.530"></span><span class="t num">1:20</span></li><li class=""><span class="n num">24</span><span class="b" style="--w:0.781"></span><span class="t num">1:58</span></li><li class=""><span class="n num">25</span><span class="b" style="--w:0.675"></span><span class="t num">1:42</span></li></ul><p class="note">예시 데이터입니다.</p></div></div></section>
+</body></html>
