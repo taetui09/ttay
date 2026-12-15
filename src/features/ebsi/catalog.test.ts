@@ -11,7 +11,11 @@ describe('EBSi 파일 이름', () => {
     expect(describeFile(`${B}/20251014/go1/s_his_1_mun_V1ZZ738N.pdf`)).toMatchObject({ code: 's_his', subject: 'history', docType: 'question' });
     expect(describeFile(`${B}/20251014/go1/s_soc_mun_B2LWS32Q_1.pdf`)).toMatchObject({ subject: 'social' });
     expect(describeFile(`${B}/20251014/go1/g_sci_mun_E55AW383.pdf`)).toMatchObject({ subject: 'science' });
-    expect(describeFile(`${B}/20251014/go1/eng_1_mun_DUBNHSWI.pdf`)).toMatchObject({ subject: null, subjectLabel: '영어' });
+    expect(describeFile(`${B}/20251014/go1/eng_1_mun_DUBNHSWI.pdf`)).toMatchObject({ subject: 'english', subjectLabel: '영어', docType: 'question' });
+    expect(describeFile(`${B}/20260604/go3/his_mun_AB12.pdf`)).toMatchObject({ subject: 'history', level: 3 });
+    expect(describeFile(`${B}/20260604/go2/zz_mun_AB12.pdf`, '문제', '한국사 영역')).toMatchObject({ subject: 'history', docType: 'question' });
+    expect(describeFile(`${B}/20260604/go2/zz_mun_AB12.pdf`)).toMatchObject({ subject: null });
+    expect(describeFile(`${B}/20260604/go3/soc_cul_mun_AB12.pdf`)).toMatchObject({ subject: null });
     expect(describeFile(`${B}/20260902/go1/s_soc_hsj_46P6VE5C.pdf`)).toMatchObject({ subject: 'social', docType: 'commentary' });
     expect(describeFile(`${B}/20260902/go1/s_soc_xyz.pdf`, '정답')).toMatchObject({ docType: 'answer' });
   });

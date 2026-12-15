@@ -604,3 +604,4 @@ b, strong { font-weight: 700; }
 .code-box { width: 100%; font: 12px var(--font-mono); }
 .dev-box { margin-top: 40px; padding-top: 16px; border-top: 1px dashed var(--line-2); }
 .dev-box h2 { font-size: 14px; color: var(--muted); font-weight: 500; }
+.cut-capture { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }

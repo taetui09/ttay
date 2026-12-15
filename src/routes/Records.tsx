@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
-import { getSubject, levelLabel } from '../config/subjects';
+import { enabledSubjects, getSubject, levelLabel } from '../config/subjects';
 import { loadSummaries, type SessionSummary } from '../data/summaries';
 import { fmt } from '../report/charts';
 import { showError } from '../ui/errors';
@@ -29,7 +29,7 @@ export default function Records() {
         <h1>기록</h1>
       </header>
       <div className="seg" style={{ marginBottom: 14 }}>
-        {[['all', '전체'], ['korean', '국어'], ['math', '수학']].map(([k, l]) => (
+        {[['all', '전체'], ...enabledSubjects.map((x) => [x.id, x.label])].map(([k, l]) => (
           <button key={k} className={filter === k ? 'active' : ''} onClick={() => setFilter(k)}>{l}</button>
         ))}
         <span className="seg-gap" />

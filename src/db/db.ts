@@ -77,6 +77,8 @@ export const defaultReferenceTimes: ReferenceTimes = {
     social: { 1.5: 1, 2: 1.2, 2.5: 1.5 },
     science: { 1.5: 1, 2: 1.2, 2.5: 1.5 },
     history: { 2: 1, 3: 1.5 },
+    // 영어: 듣기(약 25분)를 포함한 70분 기준. 2점 1.4분·3점 2분
+    english: { 2: 1.4, 3: 2 },
   },
   passageReadMin: 3,
 };

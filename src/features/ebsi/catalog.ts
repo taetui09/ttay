@@ -8,14 +8,25 @@ import { EBSI_PDF_HOST, isEbsiPdfUrl, type DocType } from './ebsi';
 
 const BASE = `https://${EBSI_PDF_HOST}/W61001/01exam`;
 
-/** 파일 이름 앞부분 → 앱 과목 (영어 등 앱에 없는 과목은 null) */
+/** 파일 이름 앞부분 → 앱 과목 (앱에 없는 과목은 null).
+ *  학년·연도마다 이름이 조금씩 달라서(s_his / his / k_his …) 앞부분이 아니라 낱말로 본다. */
 const SUBJECT_CODES: [RegExp, SubjectId | null, string][] = [
   [/^kor/, 'korean', '국어'],
   [/^math/, 'math', '수학'],
-  [/^eng/, null, '영어'],
-  [/^s_his/, 'history', '한국사'],
-  [/^s_soc/, 'social', '통합사회'],
-  [/^g_sci/, 'science', '통합과학'],
+  [/^eng/, 'english', '영어'],
+  [/(^|_)k?his/, 'history', '한국사'],
+  [/(^|_)(soc|inte?_?soc)/, 'social', '통합사회'],
+  [/(^|_)(sci|inte?_?sci)/, 'science', '통합과학'],
+];
+
+/** 파일 이름으로 모를 때 EBSi 화면의 버튼·줄 글자로 과목을 짐작한다 (북마크로 보낸 경우). */
+const SUBJECT_WORDS: [RegExp, SubjectId, string][] = [
+  [/한국사/, 'history', '한국사'],
+  [/통합\s*사회/, 'social', '통합사회'],
+  [/통합\s*과학/, 'science', '통합과학'],
+  [/영어/, 'english', '영어'],
+  [/국어/, 'korean', '국어'],
+  [/수학/, 'math', '수학'],
 ];
 
 export interface EbsiFile {
@@ -60,7 +71,10 @@ export function describeFile(url: string, label?: string, row?: string): EbsiFil
   const parts = name.split('_');
   const docIdx = parts.findIndex((p) => p === 'mun' || p === 'hsj' || p === 'jd' || p === 'dap');
   const code = (docIdx > 0 ? parts.slice(0, docIdx) : parts.slice(0, 1)).filter((p) => !/^\d+$/.test(p)).join('_');
-  const sc = SUBJECT_CODES.find(([re]) => re.test(code));
+  const level = g ? (Number(g[1]) as Level) : undefined;
+  // 통합사회·통합과학은 고1 시험에만 있다. 고2·3의 soc·sci는 사회·과학탐구라 이름만으로는 고르지 않는다.
+  const byCode = SUBJECT_CODES.find(([re, id]) => re.test(code) && !((id === 'social' || id === 'science') && level != null && level !== 1));
+  const sc = byCode ?? SUBJECT_WORDS.find(([re]) => re.test(`${label ?? ''} ${row ?? ''}`));
   const word = docIdx >= 0 ? parts[docIdx] : '';
   let docType: EbsiFile['docType'] = word === 'mun' ? 'question' : word === 'hsj' ? 'commentary' : word === 'jd' || word === 'dap' ? 'answer' : 'other';
   if (docType === 'other' && label) {
@@ -71,7 +85,7 @@ export function describeFile(url: string, label?: string, row?: string): EbsiFil
   return {
     url: url.trim(),
     date: d ? `${d[1]}-${d[2]}-${d[3]}` : undefined,
-    level: g ? (Number(g[1]) as Level) : undefined,
+    level,
     code,
     subject: sc ? sc[1] : null,
     subjectLabel: sc ? sc[2] : code || '알 수 없음',

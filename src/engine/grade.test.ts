@@ -48,3 +48,31 @@ describe('parseCutText', () => {
     ]);
   });
 });
+
+import { cutsLookValid } from './cutText';
+describe('등급컷 표 읽기 (캡처 OCR 글 포함)', () => {
+  it('세로표: 등급 번호가 숫자만 있을 때', () => {
+    const t = '2026학년도 9월 모의평가 등급컷\n등급 원점수 표준점수 백분위\n1 88 131 96\n2 80 125 89\n3 71 117 77';
+    expect(parseCutText(t)).toEqual([
+      { grade: 1, raw: 88, std: 131, pct: 96 },
+      { grade: 2, raw: 80, std: 125, pct: 89 },
+      { grade: 3, raw: 71, std: 117, pct: 77 },
+    ]);
+  });
+  it('가로표: 원점수·표준점수·백분위 줄', () => {
+    const t = '구분 1등급 2등급 3등급 4등급\n원점수 | 92 | 85 | 77 | 68\n표준점수 133 126 119 110\n백분위 96 89 77 60';
+    expect(parseCutText(t)).toEqual([
+      { grade: 1, raw: 92, std: 133, pct: 96 },
+      { grade: 2, raw: 85, std: 126, pct: 89 },
+      { grade: 3, raw: 77, std: 119, pct: 77 },
+      { grade: 4, raw: 68, std: 110, pct: 60 },
+    ]);
+  });
+  it('머리줄 1~8은 건너뛰고, OCR의 O는 0으로', () => {
+    expect(parseCutText('1 2 3 4 5 6 7 8\n1등급 9O\n2등급 82').map((c) => c.raw)).toEqual([90, 82]);
+  });
+  it('원점수가 내려가야 맞는 표', () => {
+    expect(cutsLookValid(parseCutText('1등급 88\n2등급 80'))).toBe(true);
+    expect(cutsLookValid(parseCutText('1등급 80\n2등급 88'))).toBe(false);
+  });
+});

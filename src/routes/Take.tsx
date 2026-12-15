@@ -114,6 +114,9 @@ export default function Take() {
               <button className="big-btn start-btn" disabled={!ready} onClick={startNew}>{ready ? '시작' : '준비 중…'}</button>
             </div>
           )}
+          {exam?.subject === 'english' && (
+            <p className="small">듣기(1~17번) 음원은 앱에서 나오지 않습니다. [시작]과 함께 휴대폰 등 다른 기기에서 듣기 음원을 틀어 주세요.</p>
+          )}
           <p className="muted small">Apple Pencil로만 필기됩니다. 손가락은 스크롤용입니다. [종료]는 1초 길게 누르세요.</p>
         </div>
       )}

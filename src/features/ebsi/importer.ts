@@ -158,7 +158,7 @@ export async function importGroup(g: EbsiGroup, prefs: ImportPrefs, onMsg: (m: s
     const exam: Exam = {
       id: newId(),
       subject: subjectId,
-      title: prep.guessTitle ?? `${groupTitle(g)} ${subject.label}`,
+      title: prep.guessTitle ? `${prep.guessTitle} ${subject.label}` : `${groupTitle(g)} ${subject.label}`,
       elective,
       level,
       format,

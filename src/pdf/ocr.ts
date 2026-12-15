@@ -57,3 +57,37 @@ export async function ocrPdf(
   }
   return pages;
 }
+
+/** 캡처 이미지(등급컷 표 등)를 글자로 읽는다. 줄 순서를 지키도록 한 덩어리 글로 본다. */
+export async function ocrImage(image: Blob, onMsg?: (m: string) => void): Promise<string> {
+  onMsg?.('글자 인식 준비 중… (처음 한 번은 인식 파일을 받습니다)');
+  const bitmap = await createImageBitmap(image);
+  // 작은 캡처는 키우고, 아주 큰 것은 줄인다 (인식 정확도·속도)
+  const scale = Math.min(3, Math.max(1, 2400 / bitmap.width), Math.sqrt(OCR_MAX_PIXELS / (bitmap.width * bitmap.height)));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.filter = 'grayscale(1) contrast(1.4)';
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const { createWorker, OEM, PSM } = await import('tesseract.js');
+  const base = import.meta.env.BASE_URL;
+  const worker = await createWorker(['kor', 'eng'], OEM.LSTM_ONLY, {
+    workerPath: `${base}tesseract/worker.min.js`,
+    corePath: `${base}tesseract/core`,
+    langPath: `${base}tesseract/lang`,
+    gzip: true,
+  });
+  try {
+    onMsg?.('이미지 읽는 중…');
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK, preserve_interword_spaces: '1' });
+    const { data } = await worker.recognize(canvas);
+    return data.text;
+  } finally {
+    releaseCanvas(canvas);
+    await worker.terminate();
+  }
+}

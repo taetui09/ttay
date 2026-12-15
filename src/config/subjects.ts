@@ -145,6 +145,29 @@ export const subjects = {
     common: { questionType: () => 'choice' },
     enabled: true,
   },
+  // 영어: 45문항(1~17 듣기, 18~45 읽기), 70분, 2·3점(합 100), 제3교시. 듣기 음원은 앱 밖에서 튼다 (docs/DECISIONS.md).
+  english: {
+    id: 'english',
+    label: '영어',
+    timeLimitMin: 70,
+    questionCount: 45,
+    period: 3,
+    defaultPoints: 2,
+    pointValues: [2, 3],
+    fullScore: 100,
+    keywords: ['영어영역'],
+    questionType: () => 'choice',
+    hasPassageSets: false,
+    electiveRange: null,
+    electives: [],
+    areas: [
+      { label: '듣기', from: 1, to: 17 },
+      { label: '읽기', from: 18, to: 45 },
+    ],
+    compareGroups: 'areas',
+    common: { questionType: () => 'choice' },
+    enabled: true,
+  },
 } satisfies Record<string, SubjectDef>;
 
 function inquiry(id: string, label: string, keywords: string[]): SubjectDef {
